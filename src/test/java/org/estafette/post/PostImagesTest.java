@@ -46,7 +46,7 @@ class PostImagesTest {
         assertThat(initial).hasSize(2);
         String a = initial.get(0), b = initial.get(1);
 
-        // ajoute c, retire a, met c… non : met b en premier
+        // adds c, removes a, and moves b first
         service.update(post.getId(), alice, "Album", "<p>Balade</p>",
             new ImageChanges(List.of(png("c")), List.of(a), b), null);
         List<String> now = reload(post).getImages();

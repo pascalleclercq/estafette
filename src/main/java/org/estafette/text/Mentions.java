@@ -7,17 +7,17 @@ import java.util.Map;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
 
-/** Pages mentionnées (« @ ») dans le HTML d'une publication. */
+/** Pages mentioned ("@") in a post's HTML. */
 public final class Mentions {
 
-    /** Une page mentionnée ; {@code url} et {@code pageId} peuvent être nuls. */
+    /** A mentioned Page; {@code url} and {@code pageId} may be null. */
     public record Mention(String name, String url, String pageId) {
     }
 
     private Mentions() {
     }
 
-    /** Dans l'ordre du texte, sans doublon. */
+    /** In text order, without duplicates. */
     public static List<Mention> in(String html) {
         if (html == null || html.isBlank()) {
             return List.of();

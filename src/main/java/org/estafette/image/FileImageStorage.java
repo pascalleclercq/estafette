@@ -13,7 +13,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
-/** Images dans le dossier {@code app.upload-dir} ({@code estafette.images.storage=file}). */
+/** Images in the {@code app.upload-dir} folder ({@code estafette.images.storage=file}). */
 @Component
 @ConditionalOnProperty(name = "estafette.images.storage", havingValue = "file")
 public class FileImageStorage implements ImageStorage {
@@ -63,7 +63,7 @@ public class FileImageStorage implements ImageStorage {
         try {
             Files.deleteIfExists(dir.resolve(name));
         } catch (IOException ignored) {
-            // pas grave : fichier orphelin
+            // harmless: orphan file
         }
     }
 }

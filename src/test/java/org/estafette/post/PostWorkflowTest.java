@@ -34,7 +34,7 @@ import org.springframework.web.server.ResponseStatusException;
 @SpringBootTest
 class PostWorkflowTest {
 
-    /** Faux Facebook : enregistre les messages, peut simuler une panne. */
+    /** Fake Facebook: records messages, can simulate an outage. */
     static class FakePublisher implements FacebookPublisher {
         final List<String> published = new ArrayList<>();
         final List<Integer> imageCounts = new ArrayList<>();
@@ -146,11 +146,11 @@ class PostWorkflowTest {
         assertThat(reload(post).getStatus()).isEqualTo(PostStatus.SCHEDULED);
         assertThat(reload(post).getScheduledAt()).isEqualTo(when);
 
-        service.publishDue(when.minusSeconds(1));            // pas encore l'heure
+        service.publishDue(when.minusSeconds(1));            // not time yet
         assertThat(facebook.published).isEmpty();
 
-        service.publishDue(when.plusSeconds(30));            // l'heure est atteinte
-        service.publishDue(when.plusSeconds(90));            // passage suivant : rien de plus
+        service.publishDue(when.plusSeconds(30));            // time reached
+        service.publishDue(when.plusSeconds(90));            // next run: nothing more
         assertThat(reload(post).getStatus()).isEqualTo(PostStatus.PUBLISHED);
         assertThat(facebook.published).containsExactly("Gala");
     }
@@ -158,19 +158,19 @@ class PostWorkflowTest {
     @Test
     void schedulerDoesNotQueryTheDatabaseWhenNothingIsDue() {
         Instant t0 = Instant.now();
-        service.publishDue(t0);                               // première lecture : aucune programmation
+        service.publishDue(t0);                               // first read: nothing scheduled
         Post post = submitted("Plus tard");
         Instant when = Instant.now().plus(Duration.ofHours(2)).truncatedTo(ChronoUnit.MINUTES);
-        service.approveAndSchedule(post.getId(), admin, when); // invalide la mémoire
+        service.approveAndSchedule(post.getId(), admin, when); // invalidates the memory
 
-        // programmée directement en base, sans passer par le service : invisible jusqu'à la relecture quotidienne
+        // scheduled directly in the database, bypassing the service: invisible until the daily re-read
         Post sneaky = submitted("En douce");
         Post s = reload(sneaky);
         s.setStatus(PostStatus.SCHEDULED);
         s.setScheduledAt(when.minus(Duration.ofHours(1)));
         posts.save(s);
 
-        service.publishDue(when.minus(Duration.ofMinutes(30))); // relit la base (invalidée) : « En douce » est échue
+        service.publishDue(when.minus(Duration.ofMinutes(30))); // re-reads the database (invalidated): "En douce" is due
         assertThat(facebook.published).containsExactly("En douce");
         service.publishDue(when.minusSeconds(30));
         assertThat(facebook.published).containsExactly("En douce");
@@ -181,15 +181,15 @@ class PostWorkflowTest {
     @Test
     void dailyRecheckFindsPostsScheduledOutsideTheService() {
         Instant t0 = Instant.now();
-        service.publishDue(t0);                               // mémoire : aucune programmation
+        service.publishDue(t0);                               // memory: nothing scheduled
         Post post = reload(submitted("Autre instance"));
         post.setStatus(PostStatus.SCHEDULED);
         post.setScheduledAt(t0.plus(Duration.ofHours(1)));
         posts.save(post);
 
-        service.publishDue(t0.plus(Duration.ofHours(2)));     // la mémoire dit « rien » : pas de requête
+        service.publishDue(t0.plus(Duration.ofHours(2)));     // memory says "nothing": no query
         assertThat(facebook.published).isEmpty();
-        service.publishDue(t0.plus(Duration.ofHours(25)));    // relecture quotidienne (trop tard : échec, pas d'envoi)
+        service.publishDue(t0.plus(Duration.ofHours(25)));    // daily re-read (too late: failed, not sent)
         assertThat(reload(post).getStatus()).isEqualTo(PostStatus.FAILED);
     }
 
@@ -199,7 +199,7 @@ class PostWorkflowTest {
         Instant when = Instant.now().plus(Duration.ofHours(1)).truncatedTo(ChronoUnit.MINUTES);
         service.approveAndSchedule(post.getId(), admin, when);
 
-        service.publishDue(when.plus(Duration.ofMinutes(119)));   // appli en veille presque 2 h, réveillée par une visite
+        service.publishDue(when.plus(Duration.ofMinutes(119)));   // app asleep for almost 2 h, woken up by a visit
         assertThat(reload(post).getStatus()).isEqualTo(PostStatus.PUBLISHED);
         verify(notifier, never()).scheduledPublicationFailed(any());
     }
@@ -210,13 +210,13 @@ class PostWorkflowTest {
         Instant when = Instant.now().plus(Duration.ofHours(1)).truncatedTo(ChronoUnit.MINUTES);
         service.approveAndSchedule(post.getId(), admin, when);
 
-        service.publishDue(when.plus(Duration.ofHours(5)));  // l'appli était arrêtée 5 h
+        service.publishDue(when.plus(Duration.ofHours(5)));  // the app was stopped for 5 h
         assertThat(facebook.published).isEmpty();
         assertThat(reload(post).getStatus()).isEqualTo(PostStatus.FAILED);
         assertThat(reload(post).getPublishError()).contains("dépassée de 5 h");
-        verify(notifier).scheduledPublicationFailed(argThat(p -> p.getId().equals(post.getId())));   // e-mail aux admins
+        verify(notifier).scheduledPublicationFailed(argThat(p -> p.getId().equals(post.getId())));   // email to admins
 
-        service.approveAndPublish(post.getId(), admin);    // l'admin décide de publier quand même
+        service.approveAndPublish(post.getId(), admin);    // the admin decides to publish anyway
         assertThat(reload(post).getStatus()).isEqualTo(PostStatus.PUBLISHED);
     }
 

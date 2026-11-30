@@ -26,17 +26,17 @@ import org.springframework.web.util.UriComponentsBuilder;
 import jakarta.servlet.http.HttpSession;
 
 /**
- * Assistant « Connecter Facebook » (administrateurs, sous /admin/**).
+ * "Connecter Facebook" wizard (administrators, under /admin/**).
  * <ol>
- *   <li>l'admin colle l'ID et la clé secrète de l'app Meta + un jeton utilisateur court (Explorateur Graph API) ;</li>
- *   <li>Estafette l'échange contre un jeton longue durée et liste les pages gérées ;</li>
- *   <li>l'admin choisit la page : son jeton de Page (sans expiration) est enregistré.</li>
+ *   <li>the admin pastes the Meta app ID and secret + a short-lived user token (Graph API Explorer);</li>
+ *   <li>Estafette exchanges it for a long-lived token and lists the managed Pages;</li>
+ *   <li>the admin picks the Page: its (non-expiring) Page token is saved.</li>
  * </ol>
- * La clé secrète n'est utilisée que pour l'échange et n'est jamais enregistrée. Entre les étapes 2 et 3,
- * les pages (avec leurs jetons) restent en session côté serveur : aucun jeton n'est envoyé au navigateur.
+ * The app secret is only used for the exchange and is never stored. Between steps 2 and 3,
+ * the Pages (with their tokens) stay in the server-side session: no token is ever sent to the browser.
  * <p>
- * Plus simple, si l'app Meta est configurée ({@code FACEBOOK_APP_ID} / {@code FACEBOOK_APP_SECRET}) : le bouton
- * « Se connecter avec Facebook » remplace l'étape 1 (connexion OAuth, avec un {@code state} anti-falsification).
+ * Simpler, if the Meta app is configured ({@code FACEBOOK_APP_ID} / {@code FACEBOOK_APP_SECRET}): the
+ * "Se connecter avec Facebook" button replaces step 1 (OAuth login, with an anti-forgery {@code state}).
  */
 @Controller
 @RequestMapping("/admin/facebook")
@@ -66,7 +66,7 @@ public class FacebookConnectController {
         return "admin/facebook";
     }
 
-    // --- Méthode manuelle (Explorateur de la Graph API) ---
+    // --- Manual method (Graph API Explorer) ---
 
     @PostMapping("/pages")
     String findPages(@RequestParam String appId, @RequestParam String appSecret, @RequestParam String userToken,
@@ -75,7 +75,7 @@ public class FacebookConnectController {
         return "redirect:/admin/facebook";
     }
 
-    // --- Bouton « Se connecter avec Facebook » (OAuth) ---
+    // --- "Se connecter avec Facebook" button (OAuth) ---
 
     @GetMapping("/oauth/start")
     String start(HttpSession session, RedirectAttributes flash) {
@@ -87,7 +87,7 @@ public class FacebookConnectController {
         random.nextBytes(bytes);
         String state = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         session.setAttribute(STATE, state);
-        // valeurs passées en variables : encodage strict (« redirect_uri » entièrement encodée, comme l'attend Facebook)
+        // values passed as variables: strict encoding ("redirect_uri" fully encoded, as Facebook expects)
         UriComponentsBuilder dialog = UriComponentsBuilder.fromUriString(props.dialogUrl())
             .path("/" + props.graphVersion() + "/dialog/oauth")
             .queryParam("client_id", "{clientId}")
@@ -127,12 +127,12 @@ public class FacebookConnectController {
         return "redirect:/admin/facebook";
     }
 
-    /** Adresse de retour, telle que vue par le navigateur (https derrière le proxy de l'hébergeur). */
+    /** Callback address, as seen by the browser (https behind the host's proxy). */
     private static String callbackUrl() {
         return ServletUriComponentsBuilder.fromCurrentContextPath().path(CALLBACK).toUriString();
     }
 
-    /** Jeton utilisateur court, puis jeton longue durée, puis pages (gardées en session, côté serveur). */
+    /** Short-lived user token, then long-lived token, then Pages (kept in the server-side session). */
     private void loadPages(String appId, String appSecret, String userToken, HttpSession session, RedirectAttributes flash) {
         try {
             String longLived = graph.exchangeForLongLivedToken(appId, appSecret, userToken);
@@ -162,7 +162,7 @@ public class FacebookConnectController {
             return "redirect:/admin/facebook";
         }
         try {
-            graph.pageName(page.id(), page.accessToken()); // le jeton fonctionne-t-il vraiment ?
+            graph.pageName(page.id(), page.accessToken()); // does the token really work?
         } catch (PublishException e) {
             flash.addFlashAttribute("error", "Le jeton de cette page ne fonctionne pas : " + e.getMessage());
             return "redirect:/admin/facebook";

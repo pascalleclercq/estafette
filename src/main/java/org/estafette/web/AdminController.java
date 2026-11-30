@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Pages réservées aux administrateurs (protégées par /admin/** dans SecurityConfig). */
+/** Administrator-only pages (protected by /admin/** in SecurityConfig). */
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
@@ -44,7 +44,7 @@ public class AdminController {
         this.encoder = encoder;
     }
 
-    // --- Validation des publications ---
+    // --- Post review ---
 
     @GetMapping("/queue")
     String queue(Model model) {

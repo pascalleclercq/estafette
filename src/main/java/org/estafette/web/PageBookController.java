@@ -10,11 +10,11 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Carnet des pages à mentionner : géré par les administrateurs, consulté par l'éditeur de tous. */
+/** Directory of Pages to mention: managed by administrators, used by everyone's editor. */
 @Controller
 public class PageBookController {
 
-    /** Ce que l'éditeur reçoit pour l'auto-complétion. */
+    /** What the editor receives for autocompletion. */
     record Suggestion(String name, String url, String pageId) {
     }
 

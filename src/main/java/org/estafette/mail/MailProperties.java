@@ -4,12 +4,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * Notifications par e-mail ({@code estafette.mail.*}). Le serveur SMTP lui-même se configure
- * avec les propriétés standard de Spring Boot ({@code spring.mail.host}, {@code port}, {@code username}…).
+ * Email notifications ({@code estafette.mail.*}). The SMTP server itself is configured
+ * with Spring Boot's standard properties ({@code spring.mail.host}, {@code port}, {@code username}…).
  *
- * @param from   adresse d'expédition (par défaut : {@code spring.mail.username})
- * @param appUrl adresse publique d'Estafette, pour les liens dans les e-mails
- * @param async  envoi en arrière-plan (désactivé dans les tests)
+ * @param from   sender address (default: {@code spring.mail.username})
+ * @param appUrl Estafette's public address, for links in emails
+ * @param async  send in the background (disabled in tests)
  */
 @ConfigurationProperties("estafette.mail")
 public record MailProperties(

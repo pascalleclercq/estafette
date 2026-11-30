@@ -25,9 +25,9 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
 
 /**
- * Copie d'une base Estafette « source » (ici une autre base H2 en mémoire) vers la base de l'application.
- * La source est fabriquée à partir des données de l'application (SCRIPT / RUNSCRIPT H2), puis la base de
- * l'application est vidée et remplie à nouveau par la copie.
+ * Copy of a "source" Estafette database (here another in-memory H2 database) into the application's database.
+ * The source is built from the application's data (H2 SCRIPT / RUNSCRIPT), then the application's
+ * database is emptied and filled again by the copy.
  */
 @SpringBootTest(properties = {
     "estafette.copy-from.url=jdbc:h2:mem:copysource;DB_CLOSE_DELAY=-1",
@@ -47,7 +47,7 @@ class DatabaseCopyTest {
 
     @Test
     void copiesEverythingAndContinuesIdentifiers() throws Exception {
-        // --- données dans la base de l'application
+        // --- data in the application's database
         jdbc.update("DELETE FROM stored_image"); jdbc.update("DELETE FROM post_image"); jdbc.update("DELETE FROM post");
         jdbc.update("DELETE FROM facebook_connection"); jdbc.update("DELETE FROM app_user");
         AppUser alice = users.save(new AppUser("alice", "Alice", "{noop}secret", Role.COLLABORATOR));
@@ -60,17 +60,17 @@ class DatabaseCopyTest {
         Post before = posts.findById(post.getId()).orElseThrow();
         String image = before.getImages().getFirst();
 
-        // --- la source = une copie conforme, dans une autre base
+        // --- the source = an exact copy, in another database
         jdbc.execute("SCRIPT TO 'target/copysource.sql'");
         try (var c = java.sql.DriverManager.getConnection("jdbc:h2:mem:copysource;DB_CLOSE_DELAY=-1", "sa", "")) {
             c.createStatement().execute("DROP ALL OBJECTS");
             c.createStatement().execute("RUNSCRIPT FROM 'target/copysource.sql'");
         }
 
-        // --- la cible contient des données : refus sans confirmation
+        // --- the target contains data: refused without confirmation
         assertThatThrownBy(() -> copy.copy()).hasMessageContaining("contient déjà des données");
 
-        // --- cible vidée comme au premier démarrage, puis copie
+        // --- target emptied as on first startup, then copy
         jdbc.update("DELETE FROM stored_image"); jdbc.update("DELETE FROM post_image"); jdbc.update("DELETE FROM post");
         jdbc.update("DELETE FROM facebook_connection"); jdbc.update("DELETE FROM app_user");
         Map<String, Integer> counts = copy.copy();
@@ -86,7 +86,7 @@ class DatabaseCopyTest {
         assertThat(images.load(image).orElseThrow().bytes()).containsExactly(1, 2, 3);
         assertThat(facebook.current().token()).isEqualTo("EAAGjeton");
 
-        // les identifiants continuent après les données copiées
+        // IDs continue after the copied data
         Post next = service.create(alice, "Suivante", "<p>x</p>", ImageChanges.NONE, null);
         assertThat(next.getId()).isGreaterThan(post.getId());
     }

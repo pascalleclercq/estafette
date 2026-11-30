@@ -18,8 +18,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Images en base : l'application ne garde rien sur son disque, une seule chose à sauvegarder (la base).
- * Au démarrage, les images encore sur le disque ({@code app.upload-dir}, versions précédentes) sont importées.
+ * Images in the database: the application keeps nothing on its disk, and there is only one thing to back up (the database).
+ * At startup, images still on disk ({@code app.upload-dir}, earlier versions) are imported.
  */
 @Component
 @ConditionalOnProperty(name = "estafette.images.storage", havingValue = "database", matchIfMissing = true)
@@ -66,7 +66,7 @@ public class DatabaseImageStorage implements ImageStorage {
         }
     }
 
-    /** Importe en base les images des publications encore présentes seulement sur le disque. */
+    /** Imports into the database the post images that are still only on disk. */
     @EventListener(ApplicationReadyEvent.class)
     public void importFilesFromDisk() {
         List<String> referenced = jdbc.sql("SELECT DISTINCT file FROM post_image").query(String.class).list();
@@ -77,7 +77,7 @@ public class DatabaseImageStorage implements ImageStorage {
             }
             Path file = legacyDir.resolve(name);
             if (!Files.isRegularFile(file)) {
-                log.warn("Image « {} » introuvable, ni en base ni dans {}", name, legacyDir);
+                log.warn("Image \"{}\" not found, neither in the database nor in {}", name, legacyDir);
                 continue;
             }
             try {
@@ -88,7 +88,7 @@ public class DatabaseImageStorage implements ImageStorage {
             }
         }
         if (imported > 0) {
-            log.info("{} image(s) importée(s) de {} vers la base. Une fois vérifié, ce dossier peut être supprimé.",
+            log.info("{} image(s) imported from {} into the database. Once checked, this folder can be deleted.",
                 imported, legacyDir);
         }
     }

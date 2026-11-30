@@ -11,9 +11,9 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Publie sur la page en vigueur ({@link FacebookSettings}) ou, faute de page, en simulation.
- * Les réglages sont relus à chaque publication : connecter ou déconnecter une page
- * depuis l'interface prend effet immédiatement, sans redémarrage.
+ * Publishes to the current Page ({@link FacebookSettings}) or, when there is none, in simulation mode.
+ * Settings are read again for each post: connecting or disconnecting a Page
+ * from the interface takes effect immediately, without a restart.
  */
 @Component
 public class RoutingFacebookPublisher implements FacebookPublisher {
@@ -37,7 +37,7 @@ public class RoutingFacebookPublisher implements FacebookPublisher {
         if (!current.isConfigured()) {
             return dryRun.publish(message, images);
         }
-        if (current.isTokenUnreadable()) { // surtout pas de « succès » en simulation : la page est censée être connectée
+        if (current.isTokenUnreadable()) { // never a simulated "success": the Page is supposed to be connected
             throw new PublishException("Le jeton de la page Facebook est illisible (clé de chiffrement changée ou perdue). "
                 + "Reconnectez la page depuis le menu Facebook, puis réessayez.");
         }
@@ -53,11 +53,11 @@ public class RoutingFacebookPublisher implements FacebookPublisher {
     void logMode() {
         FacebookSettings.Current current = settings.current();
         if (current.isConfigured()) {
-            log.info("Publication Facebook ACTIVE sur la page {} « {} », {} (Graph API {})",
+            log.info("Facebook publishing ACTIVE on Page {} \"{}\", {} (Graph API {})",
                 current.pageId(), current.pageName(), current.source().getLabel(), props.graphVersion());
         } else {
-            log.warn("Aucune page Facebook connectée : mode SIMULATION, rien ne sera publié. "
-                + "Connectez une page depuis le menu Facebook (administrateur).");
+            log.warn("No Facebook Page connected: SIMULATION mode, nothing will be published. "
+                + "Connect a Page from the Facebook menu (administrator).");
         }
     }
 }

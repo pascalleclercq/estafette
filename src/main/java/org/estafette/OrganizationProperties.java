@@ -4,15 +4,15 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
- * L'organisation qui utilise cette instance d'Estafette (nom, site, logo).
- * Rien de spécifique à une association n'est codé en dur : tout passe par
- * {@code estafette.organization.*} (voir {@code config/application.properties}).
+ * The organization using this Estafette instance (name, website, logo).
+ * Nothing specific to an organization is hard-coded: everything goes through
+ * {@code estafette.organization.*} (see {@code config/application.yml.exemple}).
  */
 @ConfigurationProperties("estafette.organization")
 public record OrganizationProperties(
     @DefaultValue("Mon association") String name,
     String url,
-    /** URL d'un logo carré (facultatif), affiché dans l'en-tête et l'aperçu Facebook. */
+    /** URL of a square logo (optional), shown in the header and in the Facebook preview. */
     String logoUrl) {
 
     public String initial() {

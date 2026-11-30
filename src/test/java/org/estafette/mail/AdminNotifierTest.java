@@ -57,7 +57,7 @@ class AdminNotifierTest {
         posts.deleteAll();
         users.deleteAll();
         alice = users.save(new AppUser("alice", "Alice", "{noop}x", Role.COLLABORATOR));
-        alice.setEmail("alice@asso.test");                          // collaboratrice : jamais notifiée
+        alice.setEmail("alice@asso.test");                          // contributor: never notified
         users.save(alice);
         chef = new AppUser("chef", "Chef", "{noop}x", Role.ADMIN);
         chef.setEmail("chef@asso.test");
@@ -91,7 +91,7 @@ class AdminNotifierTest {
             .startsWith("Bonjour Chef,")
             .contains("Alice a envoyé une publication pour validation.")
             .contains("Date de publication souhaitée :")
-            .contains("Rendez-vous 𝘀𝗮𝗺𝗲𝗱𝗶")                       // le texte tel qu'il partira sur Facebook
+            .contains("Rendez-vous 𝘀𝗮𝗺𝗲𝗱𝗶")                       // the text exactly as it will go to Facebook
             .contains("https://estafette.test/posts/" + post.getId());
     }
 
@@ -103,7 +103,7 @@ class AdminNotifierTest {
         service.approveAndSchedule(post.getId(), chef, when);
         reset(mail);
 
-        service.publishDue(when.plus(Duration.ofHours(5)));  // application arrêtée : trop tard
+        service.publishDue(when.plus(Duration.ofHours(5)));  // application stopped: too late
         assertThat(posts.findById(post.getId()).orElseThrow().getStatus()).isEqualTo(PostStatus.FAILED);
 
         SimpleMailMessage m = sent().getFirst();

@@ -59,7 +59,7 @@ class FacebookTextConverterTest {
 
     @Test
     void invisibleCharactersFromTheEditorAreRemoved() {
-        // Quill laisse un U+FEFF quand on désactive le gras/l'italique en fin de ligne
+        // Quill leaves a U+FEFF when bold/italic is turned off at the end of a line
         assertThat(convert("<p><em>places limitées.﻿</em></p><p>a​b</p>"))
             .isEqualTo(FacebookTextConverter.style("places limitées.", false, true) + "\nab");
     }
@@ -69,9 +69,9 @@ class FacebookTextConverterTest {
         assertThat(convert("<p>🎉 Fête !</p>")).isEqualTo("🎉 Fête !");
     }
 
-    // --- Mentions de pages (« @ ») ---
+    // --- Page mentions ("@") ---
 
-    /** Ce que produit l'éditeur Quill pour une mention (avec ses caractères de garde invisibles). */
+    /** What the Quill editor produces for a mention (with its invisible guard characters). */
     private static final String QUILL_MENTION = "<p>Merci à <span class=\"mention\" data-name=\"Mairie de Lille\" "
         + "data-url=\"https://www.facebook.com/MairieDeLille\" data-page-id=\"100064512345678\">﻿<span contenteditable=\"false\">"
         + "Mairie de Lille</span>﻿</span> !</p>";
@@ -90,7 +90,7 @@ class FacebookTextConverterTest {
     void withPageMentioningTheMentionBecomesARealTagWhenTheIdIsKnown() {
         FacebookTextConverter tagging = new FacebookTextConverter(true);
         assertThat(tagging.convert(sanitizer.sanitize(QUILL_MENTION))).isEqualTo("Merci à @[100064512345678] !");
-        // sans identifiant : le nom, en clair
+        // without an ID: the plain name
         assertThat(tagging.convert(sanitizer.sanitize("<p><span class=\"mention\" data-name=\"ADAV\">ADAV</span></p>")))
             .isEqualTo("ADAV");
     }

@@ -32,16 +32,16 @@ build/
 ### VS Code ###
 .vscode/
 
-### Données locales ###
+### Local data ###
 data/
 
-### Configuration locale de l instance (peut contenir des secrets) ###
+### Local instance configuration (may contain secrets) ###
 config/application.yml
 config/secret.key
 .env.local
 target/
 
-### Fichiers propres à l'instance de l'auteur (nom de l'association, hôte de base, image Docker) ###
+### Files specific to the author's instance (organization name, database host, Docker image) ###
 deploy.sh
 captures/
 docs/

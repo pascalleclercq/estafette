@@ -18,7 +18,7 @@ class NeonEnvironmentTest {
             .isEqualTo("jdbc:postgresql://ep-x-pooler.c-10.eu-central-1.aws.neon.tech/neondb"
                 + "?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory");
         assertThat(p.get("spring.datasource.username")).isEqualTo("neondb_owner");
-        assertThat(p.get("spring.datasource.password")).isEqualTo("np@ss:w0rd");   // décodé, « : » conservé
+        assertThat(p.get("spring.datasource.password")).isEqualTo("np@ss:w0rd");   // decoded, ":" kept
         assertThat(p).containsEntry("spring.datasource.hikari.maximum-pool-size", "5");
     }
 

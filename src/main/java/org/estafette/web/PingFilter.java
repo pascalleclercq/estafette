@@ -15,12 +15,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * {@code GET /ping} répond « ok » pour un service de ping externe (cron-job.org…) qui empêche l'hébergeur de mettre
- * l'application en veille : endormie, elle n'envoie plus les publications programmées.
+ * {@code GET /ping} answers "ok" for an external ping service (cron-job.org…) that keeps the host from putting
+ * the application to sleep: while asleep, it no longer sends scheduled posts.
  * <p>
- * C'est un filtre placé avant Spring Security et Spring MVC, et non un contrôleur : pas de session, pas de cookie et
- * surtout aucune requête en base (les attributs communs des pages, eux, lisent la connexion Facebook en base). Un
- * ping toutes les 30 minutes ne réveille donc pas la base « serverless » (Neon), qui reste en veille.
+ * It is a filter placed before Spring Security and Spring MVC, not a controller: no session, no cookie and
+ * above all no database query (the attributes shared by pages do read the Facebook connection from the database).
+ * A ping every 30 minutes therefore does not wake up the "serverless" database (Neon), which stays suspended.
  */
 public class PingFilter extends OncePerRequestFilter {
 
@@ -32,7 +32,7 @@ public class PingFilter extends OncePerRequestFilter {
         FilterRegistrationBean<PingFilter> pingFilter() {
             FilterRegistrationBean<PingFilter> registration = new FilterRegistrationBean<>(new PingFilter());
             registration.addUrlPatterns(PATH);
-            registration.setOrder(Ordered.HIGHEST_PRECEDENCE);   // avant Spring Security (session, cookie)
+            registration.setOrder(Ordered.HIGHEST_PRECEDENCE);   // before Spring Security (session, cookie)
             return registration;
         }
     }

@@ -9,7 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Carnet des pages Facebook que l'on peut mentionner avec « @ » dans l'éditeur. */
+/** Directory of the Facebook Pages that can be mentioned with "@" in the editor. */
 @Service
 public class PageBook {
 
@@ -46,7 +46,7 @@ public class PageBook {
         return pages.save(page);
     }
 
-    /** Les publications qui la mentionnent gardent le nom (il est recopié dans le texte). */
+    /** Posts that mention it keep the name (it is copied into the text). */
     public void delete(Long id) {
         pages.deleteById(id);
     }
@@ -63,8 +63,8 @@ public class PageBook {
     }
 
     /**
-     * Accepte « facebook.com/MairieDeLille », « https://m.facebook.com/… »… et renvoie
-     * « https://www.facebook.com/MairieDeLille ». Seules les adresses Facebook sont acceptées.
+     * Accepts "facebook.com/MairieDeLille", "https://m.facebook.com/…"… and returns
+     * "https://www.facebook.com/MairieDeLille". Only Facebook addresses are accepted.
      */
     static String normalizeUrl(String url) {
         if (url == null || url.isBlank()) {
@@ -85,7 +85,7 @@ public class PageBook {
         if (!FACEBOOK_HOSTS.contains(host) || path.isEmpty()) {
             throw conflict("Ce n'est pas l'adresse d'une page Facebook (attendu : https://www.facebook.com/NomDeLaPage).");
         }
-        // profile.php?id=… : le paramètre fait partie de l'adresse ; les autres (?ref=…, ?locale=…) sont du bruit
+        // profile.php?id=…: the parameter is part of the address; the others (?ref=…, ?locale=…) are noise
         String query = uri.getRawQuery() != null && path.equals("/profile.php") ? "?" + uri.getRawQuery() : "";
         return "https://www.facebook.com" + path + query;
     }

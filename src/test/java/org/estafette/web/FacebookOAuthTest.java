@@ -26,12 +26,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.util.UriComponentsBuilder;
 
-/** Bouton « Se connecter avec Facebook » : aller-retour OAuth, avec contrôle du paramètre state. */
+/** "Se connecter avec Facebook" button: OAuth round trip, with a check of the state parameter. */
 class FacebookOAuthTest {
 
     static final String CALLBACK = "http://localhost/admin/facebook/oauth/callback";
 
-    /** L'administrateur « chef » doit exister en base (le menu affiche l'utilisateur connecté). */
+    /** The "chef" administrator must exist in the database (the menu shows the logged-in user). */
     abstract static class WithAdmin {
         @Autowired org.estafette.user.AppUserRepository users;
 

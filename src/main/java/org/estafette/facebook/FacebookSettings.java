@@ -9,13 +9,13 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 /**
- * Où trouver la page Facebook à utiliser, par ordre de priorité :
+ * Where to find the Facebook Page to use, in order of priority:
  * <ol>
- *   <li>la page connectée depuis l'interface (« Connecter Facebook ») ;</li>
- *   <li>la configuration ({@code facebook.page-id} / {@code facebook.page-access-token}) ;</li>
- *   <li>sinon : aucune, l'application est en mode simulation.</li>
+ *   <li>the Page connected from the interface ("Connecter Facebook");</li>
+ *   <li>the configuration ({@code facebook.page-id} / {@code facebook.page-access-token});</li>
+ *   <li>otherwise: none, the application runs in simulation mode.</li>
  * </ol>
- * Le jeton d'une page connectée depuis l'interface est chiffré en base ({@link TokenCipher}).
+ * The token of a Page connected from the interface is stored encrypted ({@link TokenCipher}).
  */
 @Service
 public class FacebookSettings {
@@ -36,14 +36,14 @@ public class FacebookSettings {
         }
     }
 
-    /** Réglages en vigueur. Le jeton n'est volontairement pas exposé par {@link #toString()}. */
+    /** Current settings. The token is deliberately not exposed by {@link #toString()}. */
     public record Current(Source source, String pageId, String pageName, String token,
                           Instant connectedAt, String connectedBy) {
         public boolean isConfigured() {
             return source != Source.NONE;
         }
 
-        /** Une page est connectée mais son jeton ne peut pas être déchiffré (clé changée ou perdue). */
+        /** A Page is connected but its token cannot be decrypted (key changed or lost). */
         public boolean isTokenUnreadable() {
             return isConfigured() && (token == null || token.isBlank());
         }
@@ -83,7 +83,7 @@ public class FacebookSettings {
         connections.save(new FacebookConnection(page.id(), page.name(), encrypted, connectedBy));
     }
 
-    /** Version précédente : le jeton était enregistré en clair. On le chiffre au démarrage. */
+    /** Earlier version: the token was stored in plain text. It is encrypted at startup. */
     @EventListener(ApplicationReadyEvent.class)
     void encryptLegacyToken() {
         connections.findById(FacebookConnection.SINGLETON_ID)
@@ -91,7 +91,7 @@ public class FacebookSettings {
             .ifPresent(c -> {
                 c.setPageAccessToken(cipher.encrypt(c.getPageAccessToken()));
                 connections.save(c);
-                log.info("Jeton de la page Facebook « {} » chiffré en base.", c.getPageName());
+                log.info("Token of Facebook Page \"{}\" encrypted in the database.", c.getPageName());
             });
     }
 

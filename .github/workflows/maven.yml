@@ -14,7 +14,7 @@ on:
   pull_request:
     branches: [ "main" ]
 
-# Le jeton du workflow ne peut que lire le dépôt (dépôt public : moindre privilège)
+# The workflow token can only read the repository (public repository: least privilege)
 permissions:
   contents: read
 

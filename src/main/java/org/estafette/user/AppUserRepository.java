@@ -13,6 +13,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
     List<AppUser> findAllByOrderByDisplayNameAsc();
 
-    /** Destinataires des notifications : administrateurs actifs ayant une adresse e-mail. */
+    /** Notification recipients: active administrators with an email address. */
     List<AppUser> findByRoleAndEnabledTrueAndEmailIsNotNull(Role role);
 }

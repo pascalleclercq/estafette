@@ -7,7 +7,7 @@ import org.estafette.image.ImageData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Utilisé tant qu'aucune page Facebook n'est connectée : journalise au lieu de publier. */
+/** Used as long as no Facebook Page is connected: logs instead of publishing. */
 public class DryRunPublisher implements FacebookPublisher {
 
     private static final Logger log = LoggerFactory.getLogger(DryRunPublisher.class);

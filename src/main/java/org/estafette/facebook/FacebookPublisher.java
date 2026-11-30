@@ -7,15 +7,15 @@ import org.estafette.image.ImageData;
 public interface FacebookPublisher {
 
     /**
-     * Publie sur la page Facebook.
+     * Publishes to the Facebook Page.
      *
-     * @param message texte de la publication (texte brut)
-     * @param images  images jointes, dans l'ordre (liste vide : texte seul)
-     * @return identifiant de la publication créée par Facebook
-     * @throws PublishException si Facebook refuse la publication
+     * @param message text of the post (plain text)
+     * @param images  attached images, in order (empty list: text only)
+     * @return ID of the post created by Facebook
+     * @throws PublishException if Facebook rejects the post
      */
     String publish(String message, List<ImageData> images);
 
-    /** {@code true} si les publications partent réellement sur Facebook. */
+    /** {@code true} if posts are really sent to Facebook. */
     boolean isLive();
 }

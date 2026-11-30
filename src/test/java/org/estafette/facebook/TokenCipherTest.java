@@ -22,7 +22,7 @@ class TokenCipherTest {
         TokenCipher cipher = withKey("une-cle-assez-longue-123");
         String a = cipher.encrypt("EAAGjetonDePage");
         String b = cipher.encrypt("EAAGjetonDePage");
-        assertThat(a).startsWith("enc:v1:").doesNotContain("EAAG").isNotEqualTo(b); // IV aléatoire
+        assertThat(a).startsWith("enc:v1:").doesNotContain("EAAG").isNotEqualTo(b); // random IV
         assertThat(cipher.decrypt(a)).isEqualTo("EAAGjetonDePage");
         assertThat(cipher.decrypt(b)).isEqualTo("EAAGjetonDePage");
     }
@@ -55,7 +55,7 @@ class TokenCipherTest {
 
         String encrypted = first.encrypt("EAAGjeton");
         TokenCipher afterRestart = new TokenCipher(null, file);
-        assertThat(Files.readString(file).strip()).isEqualTo(key);           // pas régénérée
+        assertThat(Files.readString(file).strip()).isEqualTo(key);           // not regenerated
         assertThat(afterRestart.decrypt(encrypted)).isEqualTo("EAAGjeton");
     }
 }

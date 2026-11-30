@@ -4,10 +4,10 @@ public enum PostStatus {
     DRAFT("Brouillon"),
     SUBMITTED("En attente de validation"),
     REJECTED("À retravailler"),
-    /** Validée par un administrateur, publication automatique à {@code scheduledAt}. */
+    /** Approved by an administrator, published automatically at {@code scheduledAt}. */
     SCHEDULED("Programmée"),
     PUBLISHED("Publiée"),
-    /** Validée par un administrateur mais Facebook a renvoyé une erreur : on peut réessayer. */
+    /** Approved by an administrator but Facebook returned an error: can be retried. */
     FAILED("Échec de publication");
 
     private final String label;

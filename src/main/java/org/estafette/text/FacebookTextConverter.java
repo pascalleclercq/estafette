@@ -11,30 +11,30 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Convertit le HTML de l'éditeur en texte publiable sur Facebook.
+ * Converts the editor's HTML into text that can be published on Facebook.
  * <p>
- * Facebook n'accepte que du texte brut dans une publication : pas de HTML ni de Markdown.
- * On convertit donc :
+ * Facebook only accepts plain text in a post: no HTML or Markdown.
+ * So we convert:
  * <ul>
- *   <li>gras / italique → caractères Unicode « mathématiques » (𝗴𝗿𝗮𝘀, 𝘪𝘵𝘢𝘭𝘪𝘲𝘶𝘦) ;</li>
- *   <li>listes → « • » ou « 1. » ;</li>
- *   <li>liens → texte suivi de l'URL (Facebook rend les URL cliquables) ;</li>
- *   <li>pages mentionnées (« @ ») → leur nom ; ou un vrai tag {@code @[id]} si la fonctionnalité Meta « Page Mentioning »
- *       est accordée à l'app ({@code facebook.page-mentioning=true}) et que l'identifiant de la page est connu ;</li>
- *   <li>paragraphes / retours à la ligne → sauts de ligne.</li>
+ *   <li>bold / italic → "mathematical" Unicode characters (𝗯𝗼𝗹𝗱, 𝘪𝘵𝘢𝘭𝘪𝘤);</li>
+ *   <li>lists → "•" or "1.";</li>
+ *   <li>links → text followed by the URL (Facebook makes URLs clickable);</li>
+ *   <li>mentioned Pages ("@") → their name; or a real {@code @[id]} tag if Meta's "Page Mentioning" feature
+ *       is granted to the app ({@code facebook.page-mentioning=true}) and the Page's ID is known;</li>
+ *   <li>paragraphs / line breaks → line breaks.</li>
  * </ul>
- * Les lettres accentuées n'existent pas en version « mathématique » : elles sont décomposées
- * (e + accent combinant), ce qui s'affiche correctement sur la plupart des appareils.
+ * Accented letters have no "mathematical" version: they are decomposed
+ * (e + combining accent), which displays correctly on most devices.
  */
 @Component
 public class FacebookTextConverter {
 
-    /** Limite de longueur d'une publication Facebook. */
+    /** Length limit of a Facebook post. */
     public static final int MAX_LENGTH = 63_206;
 
     private final boolean pageMentioning;
 
-    /** Sans vrais tags : les pages mentionnées sont écrites en clair. */
+    /** Without real tags: mentioned Pages are written as plain names. */
     public FacebookTextConverter() {
         this(false);
     }
@@ -44,7 +44,7 @@ public class FacebookTextConverter {
         this.pageMentioning = pageMentioning;
     }
 
-    /** Vrais tags activés : sinon, il faut ajouter les tags à la main sur Facebook après publication. */
+    /** Real tags enabled: otherwise, tags must be added by hand on Facebook after publishing. */
     public boolean isPageMentioning() {
         return pageMentioning;
     }
@@ -57,11 +57,11 @@ public class FacebookTextConverter {
         StringBuilder out = new StringBuilder();
         renderChildren(body, out, false, false);
         return out.toString()
-            .replace("﻿", "")             // caractère invisible inséré par Quill en fin de mise en forme
-            .replace("​", "")             // espace de largeur nulle
+            .replace("﻿", "")             // invisible character inserted by Quill at the end of formatting
+            .replace("​", "")             // zero-width space
             .replace(' ', ' ')
-            .replaceAll("[ \\t]+\\n", "\n")   // espaces en fin de ligne
-            .replaceAll("\\n{3,}", "\n\n")    // au plus une ligne vide
+            .replaceAll("[ \\t]+\\n", "\n")   // trailing spaces
+            .replaceAll("\\n{3,}", "\n\n")    // at most one blank line
             .strip();
     }
 
@@ -92,7 +92,7 @@ public class FacebookTextConverter {
     private void renderElement(Element el, StringBuilder out, boolean bold, boolean italic, boolean lastChild) {
         switch (el.normalName()) {
             case "br" -> {
-                // un <br> final dans un paragraphe (ex. <p><br></p> de l'éditeur) ne crée pas de ligne en plus
+                // a trailing <br> in a paragraph (e.g. the editor's <p><br></p>) does not add an extra line
                 if (!lastChild || !isBlock(el.parent())) {
                     out.append('\n');
                 }
@@ -132,7 +132,7 @@ public class FacebookTextConverter {
     private static boolean isOrdered(Element li) {
         String type = li.attr("data-list");
         if (!type.isEmpty()) {
-            return type.equals("ordered");          // format de l'éditeur Quill
+            return type.equals("ordered");          // Quill editor format
         }
         return li.parent() != null && li.parent().nameIs("ol");
     }
@@ -150,7 +150,7 @@ public class FacebookTextConverter {
         }
     }
 
-    // --- Gras / italique en Unicode (alphabet « Mathematical Sans-Serif ») ---
+    // --- Unicode bold / italic ("Mathematical Sans-Serif" alphabet) ---
 
     static String style(String text, boolean bold, boolean italic) {
         if (!bold && !italic) {

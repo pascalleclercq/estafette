@@ -5,8 +5,8 @@ import java.time.Instant;
 import jakarta.persistence.*;
 
 /**
- * Page Facebook du carnet : partenaire, mairie, association… que l'on mentionne souvent.
- * Dans l'éditeur, « @ » + début du nom propose les pages du carnet.
+ * A Facebook Page from the directory: partner, town hall, organization… that is often mentioned.
+ * In the editor, "@" + the start of the name suggests Pages from the directory.
  */
 @Entity
 public class MentionablePage {
@@ -15,15 +15,15 @@ public class MentionablePage {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Nom tel qu'il apparaîtra dans le texte. */
+    /** Name as it will appear in the text. */
     @Column(nullable = false, length = 150)
     private String name;
 
-    /** Adresse de la page (https://www.facebook.com/…), pour la retrouver et la taguer à la main. */
+    /** Address of the Page (https://www.facebook.com/…), to find it and tag it by hand. */
     @Column(length = 300)
     private String url;
 
-    /** Identifiant numérique de la page : nécessaire seulement pour les vrais tags (« Page Mentioning » validé par Meta). */
+    /** Numeric ID of the Page: only needed for real tags ("Page Mentioning" approved by Meta). */
     @Column(length = 30)
     private String pageId;
 

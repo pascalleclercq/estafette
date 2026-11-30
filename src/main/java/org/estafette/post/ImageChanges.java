@@ -5,11 +5,11 @@ import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Modifications des images demandées depuis l'éditeur.
+ * Image changes requested from the editor.
  *
- * @param added   nouveaux fichiers (ajoutés à la fin, dans l'ordre d'envoi)
- * @param removed images existantes à retirer (noms de fichiers)
- * @param cover   image existante à placer en premier (facultatif)
+ * @param added   new files (appended at the end, in upload order)
+ * @param removed existing images to remove (file names)
+ * @param cover   existing image to move first (optional)
  */
 public record ImageChanges(List<MultipartFile> added, List<String> removed, String cover) {
 

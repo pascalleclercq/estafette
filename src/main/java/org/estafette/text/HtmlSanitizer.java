@@ -8,10 +8,10 @@ import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Component;
 
 /**
- * Nettoie le HTML produit par l'éditeur : seules les balises que l'on sait convertir
- * en texte Facebook sont conservées (protège aussi contre l'injection de scripts).
+ * Sanitizes the HTML produced by the editor: only the tags that can be converted
+ * into Facebook text are kept (this also protects against script injection).
  * <p>
- * Mention d'une page du carnet : {@code <span class="mention" data-name="…" data-url="…" data-page-id="…">Nom</span>}.
+ * Mention of a Page from the directory: {@code <span class="mention" data-name="…" data-url="…" data-page-id="…">Name</span>}.
  */
 @Component
 public class HtmlSanitizer {
@@ -31,7 +31,7 @@ public class HtmlSanitizer {
         }
         Document clean = new Cleaner(SAFELIST).clean(Jsoup.parseBodyFragment(html));
         clean.outputSettings(OUTPUT);
-        // d'abord les <span> intérieurs (l'éditeur en place un dans chaque mention), puis les mentions
+        // inner <span>s first (the editor puts one inside each mention), then the mentions
         for (Element span : clean.body().select("span").reversed()) {
             if (span.hasClass("mention")) {
                 cleanMention(span);

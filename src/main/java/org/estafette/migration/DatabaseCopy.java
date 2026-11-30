@@ -39,14 +39,14 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Copie complète d'une autre base Estafette (H2, MariaDB, PostgreSQL…) vers la base configurée,
- * puis arrêt de l'application. Activée seulement si {@code estafette.copy-from.url} est renseigné :
+ * Full copy of another Estafette database (H2, MariaDB, PostgreSQL…) into the configured database,
+ * then the application stops. Only active when {@code estafette.copy-from.url} is set:
  * <pre>
- *   --estafette.copy-from.url=jdbc:mariadb://serveur:3306/estafette
+ *   --estafette.copy-from.url=jdbc:mariadb://server:3306/estafette
  *   --estafette.copy-from.username=…  --estafette.copy-from.password=…
- *   [--estafette.copy-from.overwrite=true]   (si la base cible contient déjà des données)
+ *   [--estafette.copy-from.overwrite=true]   (if the target database already contains data)
  * </pre>
- * Tout est copié dans une seule transaction : en cas d'erreur, la base cible reste inchangée.
+ * Everything is copied in a single transaction: if anything fails, the target database is left unchanged.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -55,11 +55,11 @@ public class DatabaseCopy implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseCopy.class);
 
-    /** Ordre imposé par les clés étrangères (inverse pour vider la cible). */
+    /** Order required by foreign keys (reversed to empty the target). */
     static final List<String> TABLES = List.of("app_user", "facebook_connection", "post", "post_image", "stored_image",
         "mentionable_page");
     private static final List<String> IDENTITY_TABLES = List.of("app_user", "post", "mentionable_page");
-    /** Tables apparues dans une version plus récente : absentes d'une base source ancienne, elles sont ignorées. */
+    /** Tables added in a later version: missing from an older source database, they are skipped. */
     private static final List<String> OPTIONAL_TABLES = List.of("mentionable_page");
 
     private final DataSource target;
@@ -99,7 +99,7 @@ public class DatabaseCopy implements ApplicationRunner {
         try {
             copy();
         } catch (RuntimeException e) {
-            log.error("COPIE ÉCHOUÉE, la base cible n'a pas été modifiée : {}", e.getMessage(), e);
+            log.error("COPY FAILED, the target database was not modified: {}", e.getMessage(), e);
             status = 1;
         }
         if (exitWhenDone) {
@@ -108,12 +108,12 @@ public class DatabaseCopy implements ApplicationRunner {
         }
     }
 
-    /** Copie toutes les tables ; renvoie le nombre de lignes copiées par table. */
+    /** Copies all tables; returns the number of rows copied per table. */
     public Map<String, Integer> copy() {
         if (sourceUrl.equals(targetUrl)) {
             throw new IllegalStateException("La base source et la base cible sont identiques : " + sourceUrl);
         }
-        log.info("Copie de {} vers {}", sourceUrl, targetUrl);
+        log.info("Copying {} to {}", sourceUrl, targetUrl);
         JdbcTemplate targetJdbc = new JdbcTemplate(target);
         checkTargetIsEmpty(targetJdbc);
 
@@ -138,7 +138,7 @@ public class DatabaseCopy implements ApplicationRunner {
             });
             counts(copied).forEach(line -> log.info("  {}", line));
             checkFacebookToken(targetJdbc);
-            log.info("COPIE TERMINÉE. Redémarrez Estafette normalement (sans estafette.copy-from.url).");
+            log.info("COPY COMPLETE. Restart Estafette normally (without estafette.copy-from.url).");
             return copied;
         }
     }
@@ -146,7 +146,7 @@ public class DatabaseCopy implements ApplicationRunner {
     private void checkTargetIsEmpty(JdbcTemplate targetJdbc) {
         Integer posts = targetJdbc.queryForObject("SELECT COUNT(*) FROM post", Integer.class);
         Integer users = targetJdbc.queryForObject("SELECT COUNT(*) FROM app_user", Integer.class);
-        // un seul utilisateur = le compte « admin » créé automatiquement au premier démarrage
+        // a single user = the "admin" account created automatically on first startup
         if ((posts > 0 || users > 1) && !overwrite) {
             throw new IllegalStateException("La base cible contient déjà des données (" + users + " utilisateur(s), "
                 + posts + " publication(s)). Ajoutez --estafette.copy-from.overwrite=true pour les remplacer.");
@@ -162,7 +162,7 @@ public class DatabaseCopy implements ApplicationRunner {
             if (!OPTIONAL_TABLES.contains(table)) {
                 throw e;
             }
-            log.info("  {} : absente de la base source (version plus ancienne), ignorée", table);
+            log.info("  {}: missing from the source database (older version), skipped", table);
             return 0;
         }
         List<String> columns = new ArrayList<>(sourceTypes.keySet());
@@ -185,7 +185,7 @@ public class DatabaseCopy implements ApplicationRunner {
         return count[0];
     }
 
-    /** Type d'une colonne. Le NOM du type sert à repérer le fuseau : le pilote PostgreSQL déclare un timestamptz en TIMESTAMP. */
+    /** Column type. The type NAME is used to detect time zones: the PostgreSQL driver reports a timestamptz as TIMESTAMP. */
     record Column(int type, String typeName) {
         boolean isTimestamp() {
             return type == Types.TIMESTAMP || type == Types.TIMESTAMP_WITH_TIMEZONE;
@@ -197,12 +197,12 @@ public class DatabaseCopy implements ApplicationRunner {
         }
     }
 
-    /** Lit une valeur et l'adapte au type de la colonne cible (dates, CLOB/BLOB). */
+    /** Reads a value and adapts it to the target column type (dates, CLOB/BLOB). */
     static Object read(ResultSet rs, int index, Column source, Column target) throws SQLException {
         if (source.isTimestamp()) {
             OffsetDateTime instant = source.hasTimeZone()
                 ? rs.getObject(index, OffsetDateTime.class)
-                : toUtc(rs.getObject(index, LocalDateTime.class)); // sans fuseau : Estafette y enregistre l'heure UTC
+                : toUtc(rs.getObject(index, LocalDateTime.class)); // no time zone: Estafette stores UTC time there
             if (instant == null) {
                 return null;
             }
@@ -222,7 +222,7 @@ public class DatabaseCopy implements ApplicationRunner {
         return local == null ? null : local.atOffset(ZoneOffset.UTC);
     }
 
-    /** Noms de colonnes (minuscules) et types d'une table. */
+    /** Column names (lower case) and types of a table. */
     private static Map<String, Column> columnTypes(DataSource ds, String table) {
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement("SELECT * FROM " + table + " WHERE 1 = 0");
@@ -238,7 +238,7 @@ public class DatabaseCopy implements ApplicationRunner {
         }
     }
 
-    /** Les identifiants ont été copiés tels quels : les prochains doivent repartir après le plus grand. */
+    /** IDs were copied as is: the next ones must start after the largest. */
     private void resetIdentities(JdbcTemplate targetJdbc) {
         String product = targetJdbc.execute((Connection c) -> {
             DatabaseMetaData md = c.getMetaData();
@@ -261,11 +261,11 @@ public class DatabaseCopy implements ApplicationRunner {
         List<String> tokens = targetJdbc.queryForList("SELECT page_access_token FROM facebook_connection", String.class);
         for (String token : tokens) {
             if (TokenCipher.isEncrypted(token) && cipher.decrypt(token) == null) {
-                log.warn("Le jeton Facebook copié est ILLISIBLE avec la clé de chiffrement de cette installation : "
-                    + "utilisez la même clé que la source (ESTAFETTE_SECRET_KEY = contenu de config/secret.key), "
-                    + "ou reconnectez la page après la copie.");
+                log.warn("The copied Facebook token is UNREADABLE with this installation's encryption key: "
+                    + "use the same key as the source (ESTAFETTE_SECRET_KEY = content of config/secret.key), "
+                    + "or reconnect the Page after the copy.");
             } else {
-                log.info("  jeton Facebook : lisible avec la clé de chiffrement de cette installation.");
+                log.info("  Facebook token: readable with this installation's encryption key.");
             }
         }
     }

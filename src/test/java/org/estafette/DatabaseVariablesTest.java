@@ -61,7 +61,7 @@ class DatabaseVariablesTest {
                 .withProperty("DB_USER", "u").withProperty("DB_PASSWORD", unresolved);
             assertThatThrownBy(() -> processor.postProcessEnvironment(env, null))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("pas été remplacée")
-                .hasMessageNotContaining("DB_PASSWORD}");   // le message ne recopie pas la valeur entière
+                .hasMessageNotContaining("DB_PASSWORD}");   // the message does not echo the whole value
         }
     }
 

@@ -53,7 +53,7 @@ class FacebookSettingsTest {
 
     @Test
     void legacyPlainTokenIsEncryptedAtStartup() {
-        connections.save(new FacebookConnection("OLD_ID", "Ancienne", "EAAGjetonEnClair", "admin")); // comme avant
+        connections.save(new FacebookConnection("OLD_ID", "Ancienne", "EAAGjetonEnClair", "admin")); // as before
         settings.encryptLegacyToken();
         assertThat(rawStoredToken()).startsWith("enc:v1:").doesNotContain("EAAGjetonEnClair");
         assertThat(settings.current().token()).isEqualTo("EAAGjetonEnClair");

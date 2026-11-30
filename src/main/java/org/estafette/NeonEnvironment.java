@@ -16,16 +16,16 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
 /**
- * Profil {@code neon} : branche Estafette sur une base Neon (Lakebase Postgres) à partir des variables que
- * fournit Neon ({@code neon deploy} / {@code neon env pull}) :
+ * {@code neon} profile: connects Estafette to a Neon database (Lakebase Postgres) using the variables that
+ * Neon provides ({@code neon deploy} / {@code neon env pull}):
  * <ul>
- *   <li>{@code DATABASE_URL} : connexion <b>poolée</b> (PgBouncer), recommandée par Neon pour le trafic de l'application ;</li>
- *   <li>{@code DATABASE_URL_UNPOOLED} : connexion <b>directe</b>, recommandée pour les opérations lourdes
- *       (copie de base : {@code estafette.neon.direct=true}).</li>
+ *   <li>{@code DATABASE_URL}: <b>pooled</b> connection (PgBouncer), recommended by Neon for application traffic;</li>
+ *   <li>{@code DATABASE_URL_UNPOOLED}: <b>direct</b> connection, recommended for heavy operations
+ *       (database copy: {@code estafette.neon.direct=true}).</li>
  * </ul>
- * Les variables sont lues dans l'environnement ou, à défaut, dans le fichier {@code .env.local} (ou {@code .env})
- * du dossier courant. Elles sont au format {@code postgresql://utilisateur:motdepasse@hôte/base?…}, que l'on traduit
- * en configuration JDBC. Ces réglages passent devant {@code config/application.yml}.
+ * The variables are read from the environment or, failing that, from the {@code .env.local} (or {@code .env}) file
+ * in the current folder. They use the {@code postgresql://user:password@host/db?…} format, which is translated
+ * into a JDBC configuration. These settings take precedence over {@code config/application.yml}.
  */
 public class NeonEnvironment implements EnvironmentPostProcessor {
 
@@ -47,7 +47,7 @@ public class NeonEnvironment implements EnvironmentPostProcessor {
         env.getPropertySources().addFirst(new MapPropertySource("neon", toSpring(url)));
     }
 
-    /** {@code postgresql://user:pass@host[:port]/db?…} → propriétés {@code spring.datasource.*}. */
+    /** {@code postgresql://user:pass@host[:port]/db?…} → {@code spring.datasource.*} properties. */
     static Map<String, Object> toSpring(String databaseUrl) {
         URI uri = URI.create(databaseUrl.strip());
         String userInfo = uri.getRawUserInfo();
@@ -58,12 +58,12 @@ public class NeonEnvironment implements EnvironmentPostProcessor {
         String password = URLDecoder.decode(userInfo.substring(userInfo.indexOf(':') + 1), StandardCharsets.UTF_8);
         String port = uri.getPort() > 0 ? ":" + uri.getPort() : "";
         Map<String, Object> props = new HashMap<>();
-        // SSL obligatoire chez Neon, avec vérification du certificat ; l'authentification SCRAM est négociée par le pilote
+        // SSL is mandatory at Neon, with certificate verification; SCRAM authentication is negotiated by the driver
         props.put("spring.datasource.url", "jdbc:postgresql://" + uri.getHost() + port + uri.getRawPath() + "?"
             + DatabaseVariables.sslParameters(DatabaseVariables.DEFAULT_SSL_MODE));
         props.put("spring.datasource.username", user);
         props.put("spring.datasource.password", password);
-        // Petite application : peu de connexions ; Neon met la base en veille quand elle ne sert pas
+        // Small application: few connections; Neon suspends the database when it is not used
         props.put("spring.datasource.hikari.maximum-pool-size", "5");
         props.put("spring.datasource.hikari.minimum-idle", "0");
         props.put("spring.datasource.hikari.idle-timeout", "120000");
@@ -84,7 +84,7 @@ public class NeonEnvironment implements EnvironmentPostProcessor {
         return Map.of();
     }
 
-    /** Format {@code CLE=valeur} ou {@code CLE="valeur"}, lignes vides et commentaires ignorés. */
+    /** {@code KEY=value} or {@code KEY="value"} format; blank lines and comments are ignored. */
     static Map<String, String> parse(Iterable<String> lines) {
         Map<String, String> values = new HashMap<>();
         for (String line : lines) {

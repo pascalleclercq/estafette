@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Dates affichées / saisies dans le fuseau de l'association ({@code app.timezone}).
- * Dans les templates : {@code ${@dates.fmt(post.updatedAt)}}, {@code ${@dates.input(post.scheduledAt)}}.
+ * Dates displayed / entered in the organization's time zone ({@code app.timezone}).
+ * In templates: {@code ${@dates.fmt(post.updatedAt)}}, {@code ${@dates.input(post.scheduledAt)}}.
  */
 @Component("dates")
 public class Dates {
@@ -33,22 +33,22 @@ public class Dates {
         return instant == null ? "" : display.format(instant);
     }
 
-    /** Valeur pour un champ {@code <input type="datetime-local">}. */
+    /** Value for an {@code <input type="datetime-local">} field. */
     public String input(Instant instant) {
         return instant == null ? "" : INPUT.format(instant.atZone(zone).toLocalDateTime());
     }
 
-    /** Comme {@link #input}, mais vide si la date est passée (pour pré-remplir un formulaire de programmation). */
+    /** Like {@link #input}, but empty if the date is in the past (to pre-fill a scheduling form). */
     public String inputIfFuture(Instant instant) {
         return instant != null && instant.isAfter(Instant.now()) ? input(instant) : "";
     }
 
-    /** Valeur minimale d'un champ datetime-local : maintenant (arrondi à la minute suivante). */
+    /** Minimum value of a datetime-local field: now (rounded up to the next minute). */
     public String minInput() {
         return input(Instant.now().truncatedTo(ChronoUnit.MINUTES).plus(1, ChronoUnit.MINUTES));
     }
 
-    /** Lit la valeur d'un champ datetime-local ; {@code null} si vide. */
+    /** Reads the value of a datetime-local field; {@code null} if empty. */
     public Instant parse(String value) {
         if (value == null || value.isBlank()) {
             return null;

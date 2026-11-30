@@ -25,7 +25,7 @@ public class AppUser {
 
     private boolean enabled = true;
 
-    /** Adresse e-mail (facultative). Les administrateurs qui en ont une reçoivent les notifications. */
+    /** Email address (optional). Administrators who have one receive notifications. */
     @Column(length = 254)
     private String email;
 

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** « Mon compte » : chaque utilisateur change lui-même son mot de passe et son adresse e-mail. */
+/** "Mon compte" (My account): each user changes their own password and email address. */
 @Controller
 @RequestMapping("/account")
 public class AccountController {

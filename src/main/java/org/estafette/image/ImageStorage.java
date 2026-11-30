@@ -9,13 +9,13 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Stockage des images jointes aux publications. Deux implémentations, choisies par
+ * Storage of the images attached to posts. Two implementations, selected by
  * {@code estafette.images.storage} :
  * <ul>
- *   <li>{@code database} (défaut) : dans la base, l'application ne garde rien sur son disque (cloud, conteneurs) ;</li>
- *   <li>{@code file} : dans le dossier {@code app.upload-dir}.</li>
+ *   <li>{@code database} (default): in the database, the application keeps nothing on its disk (cloud, containers);</li>
+ *   <li>{@code file}: in the {@code app.upload-dir} folder.</li>
  * </ul>
- * Une image est identifiée par un nom unique ({@code <uuid>.jpg}) qui ne change jamais.
+ * An image is identified by a unique name ({@code <uuid>.jpg}) that never changes.
  */
 public interface ImageStorage {
 
@@ -24,14 +24,14 @@ public interface ImageStorage {
         "image/png", ".png",
         "image/gif", ".gif");
 
-    /** Enregistre l'image et renvoie son nom, ou {@code null} si aucun fichier n'a été envoyé. */
+    /** Stores the image and returns its name, or {@code null} if no file was uploaded. */
     String store(MultipartFile file);
 
     Optional<ImageData> load(String name);
 
     void delete(String name);
 
-    /** Vérifie le format et fabrique un nom unique. */
+    /** Checks the format and builds a unique name. */
     static String newName(MultipartFile file) {
         String ext = EXTENSIONS.get(file.getContentType());
         if (ext == null) {
@@ -47,7 +47,7 @@ public interface ImageStorage {
             .findFirst().orElse("application/octet-stream");
     }
 
-    /** Un nom d'image valide : pas de chemin, pas de « .. ». */
+    /** A valid image name: no path, no "..". */
     static boolean isValidName(String name) {
         return name != null && name.matches("[A-Za-z0-9-]+\\.(jpg|png|gif)");
     }

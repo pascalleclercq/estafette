@@ -20,7 +20,7 @@ import org.springframework.web.servlet.support.RequestContextUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/** Données communes à toutes les pages + affichage des erreurs « métier ». */
+/** Data shared by all pages + display of business-rule errors. */
 @ControllerAdvice
 public class GlobalModel {
 
@@ -59,18 +59,18 @@ public class GlobalModel {
         return organization;
     }
 
-    /** Nom affiché dans l'aperçu Facebook : celui de la page, à défaut celui de l'organisation. */
+    /** Name shown in the Facebook preview: the Page's, or else the organization's. */
     @ModelAttribute("pageName")
     String pageName() {
         String page = facebook.current().pageName();
         return page != null && !page.isBlank() ? page : organization.name();
     }
 
-    /** Erreurs de règle de gestion (409/400) : on revient sur la page précédente avec un message. */
+    /** Business-rule errors (409/400): back to the previous page with a message. */
     @ExceptionHandler(ResponseStatusException.class)
     String handle(ResponseStatusException e, HttpServletRequest request, HttpServletResponse response) throws IOException {
         if (e.getStatusCode() != HttpStatus.CONFLICT && e.getStatusCode() != HttpStatus.BAD_REQUEST) {
-            response.sendError(e.getStatusCode().value()); // 403, 404… : page d'erreur standard
+            response.sendError(e.getStatusCode().value()); // 403, 404…: standard error page
             return null;
         }
         return back(request, e.getReason());

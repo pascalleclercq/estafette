@@ -17,9 +17,9 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 
 import jakarta.persistence.EntityManagerFactory;
 
-/** Avec un vrai Tomcat : /ping répond sans authentification, sans session et sans toucher à la base. */
+/** With a real Tomcat: /ping answers without authentication, without a session and without touching the database. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
-    "app.scheduler.enabled=false",   // le planificateur ferait ses propres requêtes pendant la mesure
+    "app.scheduler.enabled=false",   // the scheduler would run its own queries during the measurement
     "spring.jpa.properties.hibernate.generate_statistics=true"})
 class PingFilterTest {
 
@@ -57,7 +57,7 @@ class PingFilterTest {
         }
         assertThat(statements()).isEqualTo(before);
 
-        // contrôle de la mesure : une page ordinaire, elle, lit la base (connexion Facebook)
+        // control of the measurement: an ordinary page does read the database (Facebook connection)
         assertThat(send("GET", "/login").statusCode()).isEqualTo(200);
         assertThat(statements()).isGreaterThan(before);
     }
@@ -65,6 +65,6 @@ class PingFilterTest {
     @Test
     void otherPathsStillRequireLogin() throws Exception {
         HttpResponse<String> response = send("GET", "/ping/x");
-        assertThat(response.statusCode()).isEqualTo(302);   // redirection vers /login
+        assertThat(response.statusCode()).isEqualTo(302);   // redirect to /login
     }
 }

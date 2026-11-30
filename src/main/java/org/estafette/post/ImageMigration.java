@@ -7,8 +7,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 
 /**
- * Reprise des données créées avant la gestion de plusieurs images :
- * l'image unique (colonne {@code image_file}) devient la première image de la liste.
+ * Migration of data created before multiple images were supported:
+ * the single image ({@code image_file} column) becomes the first image of the list.
  */
 @Component
 class ImageMigration implements ApplicationRunner {
@@ -29,7 +29,7 @@ class ImageMigration implements ApplicationRunner {
             }
             post.setLegacyImageFile(null);
             posts.save(post);
-            log.info("Publication n°{} : image reprise dans la nouvelle liste d'images", post.getId());
+            log.info("Post #{}: image moved to the new image list", post.getId());
         }
     }
 }

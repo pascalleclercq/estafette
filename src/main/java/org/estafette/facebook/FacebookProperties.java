@@ -7,20 +7,20 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record FacebookProperties(
     String pageId,
     String pageAccessToken,
-    /** Nom de la page affiché dans l'aperçu (par défaut : nom de l'organisation). */
+    /** Page name shown in the preview (default: the organization's name). */
     String pageName,
     @DefaultValue("v23.0") String graphVersion,
-    /** Adresse de la Graph API (à ne changer que pour des tests). */
+    /** Graph API address (only change it for tests). */
     @DefaultValue("https://graph.facebook.com") String graphUrl,
-    /** App Meta, pour le bouton « Se connecter avec Facebook » (variables FACEBOOK_APP_ID / FACEBOOK_APP_SECRET). */
+    /** Meta app, for the "Se connecter avec Facebook" button (FACEBOOK_APP_ID / FACEBOOK_APP_SECRET variables). */
     String appId,
     String appSecret,
-    /** Facebook Login for Business : ID de la configuration de connexion (facultatif ; sinon permissions explicites). */
+    /** Facebook Login for Business: login configuration ID (optional; otherwise explicit permissions). */
     String loginConfigId,
-    /** Adresse de la fenêtre de connexion Facebook (à ne changer que pour des tests). */
+    /** Address of the Facebook login dialog (only change it for tests). */
     @DefaultValue("https://www.facebook.com") String dialogUrl) {
 
-    /** Permissions demandées quand aucune configuration Facebook Login for Business n'est fournie. */
+    /** Permissions requested when no Facebook Login for Business configuration is provided. */
     public static final String SCOPES = "pages_show_list,pages_read_engagement,pages_manage_posts";
 
     public boolean isOAuthConfigured() {

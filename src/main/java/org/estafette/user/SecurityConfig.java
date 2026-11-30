@@ -43,7 +43,7 @@ public class SecurityConfig {
             .orElseThrow(() -> new UsernameNotFoundException(username));
     }
 
-    /** Crée un premier administrateur si la base est vide. */
+    /** Creates a first administrator if the database is empty. */
     @Bean
     ApplicationRunner bootstrapAdmin(AppUserRepository users, PasswordEncoder encoder,
                                      @Value("${app.bootstrap-admin.username}") String username,

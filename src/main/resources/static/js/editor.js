@@ -1,7 +1,7 @@
-// Éditeur riche (Quill) + aperçu Facebook en direct.
-// La barre d'outils est volontairement limitée à ce que Facebook sait afficher.
+// Rich-text editor (Quill) + live Facebook preview.
+// The toolbar is deliberately limited to what Facebook can display.
 (function () {
-    // --- Mention d'une page du carnet : bloc insécable <span class="mention" data-…>Nom</span> -------------
+    // --- Mention of a Page from the directory: atomic block <span class="mention" data-…>Name</span> -------------
     const Embed = Quill.import('blots/embed');
     class MentionBlot extends Embed {
         static blotName = 'mention';
@@ -37,13 +37,13 @@
                 ['link'],
                 ['clean']
             ],
-            // Coller depuis Word / un site : on ne garde que gras, italique, listes et liens.
+            // Pasting from Word / a website: only bold, italic, lists and links are kept.
             clipboard: { matchVisual: false }
         },
         formats: ['bold', 'italic', 'list', 'link', 'mention']
     });
 
-    // --- « @ » + début du nom : suggestions tirées du carnet de pages ---------------------------------------
+    // --- "@" + start of the name: suggestions from the Page directory ---------------------------------------
     (function mentions() {
         const editor = document.getElementById('editor');
         let book = [];
@@ -52,7 +52,7 @@
             .then(list => { book = list.map(p => ({ ...p, key: fold(p.name) })); })
             .catch(() => {});
 
-        // sans accents ni majuscules : « mairie » trouve « Mairie », « velo » trouve « Vélo »
+        // ignoring accents and case: "mairie" finds "Mairie", "velo" finds "Vélo"
         function fold(s) {
             return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
         }
@@ -78,7 +78,7 @@
             const m = before.match(/(?:^|[\s(«"'’])@([^@\n]{0,30})$/);
             if (!m) return close();
             const query = fold(m[1]);
-            // « contient » ; les noms qui COMMENCENT par la saisie d'abord
+            // "contains"; names that START with the input come first
             const items = book.filter(p => p.key.includes(query))
                 .sort((a, b) => (b.key.startsWith(query) - a.key.startsWith(query)) || a.key.localeCompare(b.key))
                 .slice(0, 8);
@@ -93,13 +93,13 @@
                 li.setAttribute('role', 'option');
                 li.className = i === state.active ? 'active' : '';
                 li.textContent = p.name;
-                // mousedown (pas click) : l'éditeur ne perd pas la sélection
+                // mousedown (not click): the editor keeps its selection
                 li.addEventListener('mousedown', e => { e.preventDefault(); choose(i); });
                 return li;
             }));
             const b = quill.getBounds(state.at);
             menu.style.left = Math.max(0, b.left) + 'px';
-            menu.style.top = (b.bottom + 4) + 'px'; // getBounds : relatif au conteneur de l'éditeur
+            menu.style.top = (b.bottom + 4) + 'px'; // getBounds: relative to the editor's container
             menu.hidden = false;
         }
 
@@ -116,7 +116,7 @@
         quill.on('text-change', (delta, old, source) => { if (source === 'user') search(); });
         quill.on('selection-change', range => { if (!range) close(); });
 
-        // phase de capture sur le conteneur : passe avant le clavier de Quill (Entrée créerait un paragraphe)
+        // capture phase on the container: runs before Quill's keyboard handling (Enter would create a paragraph)
         quill.container.addEventListener('keydown', e => {
             if (!state || menu.hidden) return;
             const n = state.items.length;
@@ -147,14 +147,14 @@
         return quill.getLength() <= 1 ? '' : quill.root.innerHTML;
     }
 
-    // L'aperçu est calculé par le serveur : c'est exactement le texte qui sera publié.
+    // The preview is computed by the server: it is exactly the text that will be published.
     let timer;
     function refreshPreview() {
         clearTimeout(timer);
         timer = setTimeout(async () => {
             const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
             if (csrfHeader) headers[csrfHeader] = csrfToken;
-            // (pas form.action : les boutons name="action" du formulaire masquent cette propriété)
+            // (not form.action: the form's name="action" buttons shadow this property)
             const res = await fetch(preview.dataset.url, {
                 method: 'POST',
                 headers,
@@ -163,7 +163,7 @@
             if (res.ok) {
                 const text = await res.text();
                 preview.textContent = text;
-                counter.textContent = text.length; // même calcul que la vérification côté serveur
+                counter.textContent = text.length; // same computation as the server-side check
             }
         }, 300);
     }
@@ -172,8 +172,8 @@
     refreshPreview();
 
     // --- Images ---------------------------------------------------------------
-    // Images existantes : cases « Retirer » / « En premier ». Nouvelles images : gardées dans
-    // `pending` et recopiées dans l'<input type=file> (DataTransfer), avec un bouton ✕ chacune.
+    // Existing images: "Retirer" (remove) / "En premier" (first) checkboxes. New images: kept in
+    // `pending` and copied into the <input type=file> (DataTransfer), each with a ✕ button.
     const input = document.getElementById('images');
     const max = parseInt(input.dataset.max, 10) || 10;
     const existingBox = document.getElementById('existing-images');
@@ -224,7 +224,7 @@
         }));
     }
 
-    // Même mise en page que le fragment serveur « mosaic » (layout.html)
+    // Same layout as the server-side "mosaic" fragment (layout.html)
     function renderMosaic(urls) {
         mosaic.replaceChildren();
         mosaic.className = '';
@@ -272,6 +272,6 @@
 
     form.addEventListener('submit', () => {
         hidden.value = html();
-        input.disabled = false; // un champ désactivé n'est pas envoyé : on réactive pour transmettre les fichiers
+        input.disabled = false; // a disabled field is not submitted: re-enable it to send the files
     });
 })();

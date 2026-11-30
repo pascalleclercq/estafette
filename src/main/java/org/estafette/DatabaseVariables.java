@@ -9,17 +9,17 @@ import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
 
 /**
- * Base PostgreSQL décrite par des variables d'environnement (hébergement Koyeb, conteneur…) :
+ * PostgreSQL database described by environment variables (Koyeb hosting, containers…):
  * <pre>
- *   DB_HOST, DB_NAME, DB_USER, DB_PASSWORD      obligatoires
- *   DB_PORT (5432 par défaut), DB_SSLMODE ("verify-full" par défaut)
+ *   DB_HOST, DB_NAME, DB_USER, DB_PASSWORD      required
+ *   DB_PORT (5432 by default), DB_SSLMODE ("verify-full" by default)
  * </pre>
- * {@code verify-full} chiffre la connexion ET vérifie le certificat du serveur (autorité reconnue et nom d'hôte),
- * avec les autorités de certification de Java : un intermédiaire ne peut pas se faire passer pour la base.
- * {@code DB_SSLMODE=require} chiffre sans vérifier, pour une base dont le certificat est auto-signé.
- * Active <b>seulement si DB_HOST est défini</b> : sur un poste de développement sans ces variables,
- * Estafette garde sa base H2 locale ({@code application.properties}). Ces réglages passent devant les fichiers
- * de configuration.
+ * {@code verify-full} encrypts the connection AND verifies the server certificate (trusted authority and host name)
+ * against Java's certificate authorities: a man in the middle cannot impersonate the database.
+ * {@code DB_SSLMODE=require} encrypts without verifying, for a database with a self-signed certificate.
+ * Active <b>only when DB_HOST is set</b>: on a development machine without these variables,
+ * Estafette keeps its local H2 database ({@code application.properties}). These settings take precedence over
+ * the configuration files.
  */
 public class DatabaseVariables implements EnvironmentPostProcessor {
 
@@ -37,9 +37,9 @@ public class DatabaseVariables implements EnvironmentPostProcessor {
     static final String DEFAULT_SSL_MODE = "verify-full";
 
     /**
-     * Paramètres SSL de l'URL JDBC. Pour {@code verify-ca} / {@code verify-full}, pgjdbc cherche par défaut un
-     * fichier {@code root.crt} (absent dans un conteneur) : on lui fait utiliser les autorités de Java
-     * ({@code DefaultJavaSSLFactory}), qui reconnaissent les certificats publics comme ceux de Neon.
+     * SSL parameters of the JDBC URL. For {@code verify-ca} / {@code verify-full}, pgjdbc looks for a
+     * {@code root.crt} file by default (missing in a container): we make it use Java's certificate authorities
+     * ({@code DefaultJavaSSLFactory}) instead, which trust public certificates such as Neon's.
      */
     static String sslParameters(String sslMode) {
         String mode = sslMode.strip();
@@ -50,7 +50,7 @@ public class DatabaseVariables implements EnvironmentPostProcessor {
         return params;
     }
 
-    /** Un mot de passe vide ou une référence de secret non résolue donnent sinon une erreur Hibernate obscure. */
+    /** Otherwise, an empty password or an unresolved secret reference gives an obscure Hibernate error. */
     static String password(ConfigurableEnvironment env) {
         String value = env.getProperty("DB_PASSWORD");
         if (value == null || value.isBlank()) {
@@ -72,10 +72,10 @@ public class DatabaseVariables implements EnvironmentPostProcessor {
         props.put("spring.datasource.url", "jdbc:postgresql://" + hostPort + "/" + name.strip() + "?" + sslParameters(sslMode));
         props.put("spring.datasource.username", user.strip());
         props.put("spring.datasource.password", password);
-        // petite application : peu de connexions (les offres gratuites en limitent le nombre)
+        // small application: few connections (free plans limit their number)
         props.put("spring.datasource.hikari.maximum-pool-size", "5");
-        // bases « serverless » (Koyeb, Neon) : aucune connexion gardée ouverte ni « pinguée » quand l'application
-        // est inactive, sinon la base ne se met jamais en veille et consomme du temps de calcul en continu
+        // "serverless" databases (Koyeb, Neon): no connection kept open or kept alive while the application is idle,
+        // otherwise the database never scales to zero and keeps consuming compute time
         props.put("spring.datasource.hikari.minimum-idle", "0");
         props.put("spring.datasource.hikari.idle-timeout", "60000");
         props.put("spring.datasource.hikari.keepalive-time", "0");

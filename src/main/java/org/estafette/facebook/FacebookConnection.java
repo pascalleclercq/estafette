@@ -6,7 +6,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 
-/** La page Facebook connectée depuis l'interface (une seule ligne, id = 1). */
+/** The Facebook Page connected from the interface (a single row, id = 1). */
 @Entity
 public class FacebookConnection {
 
@@ -22,7 +22,7 @@ public class FacebookConnection {
     @Column(nullable = false)
     private String pageName;
 
-    /** Jeton de Page (sans expiration), CHIFFRÉ par {@link TokenCipher}. Ne jamais l'afficher ni le journaliser. */
+    /** Page token (non-expiring), ENCRYPTED by {@link TokenCipher}. Never display or log it. */
     @Column(nullable = false, length = TOKEN_COLUMN_LENGTH)
     private String pageAccessToken;
 

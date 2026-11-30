@@ -10,12 +10,12 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * Vérifie chaque minute s'il y a des publications programmées à envoyer.
- * Le premier passage a lieu au démarrage : rattrape ce qui était prévu pendant un arrêt.
+ * Checks every minute for scheduled posts to send.
+ * The first run happens at startup: it catches up with what was due while the application was stopped.
  */
 @Configuration
 @EnableScheduling
-// désactivé aussi pendant une copie de base (estafette.copy-from.url) : aucune publication ne doit partir à ce moment-là
+// also disabled during a database copy (estafette.copy-from.url): no post must go out at that time
 @ConditionalOnExpression("${app.scheduler.enabled:true} and '${estafette.copy-from.url:}'.isBlank()")
 public class PublishScheduler {
 
@@ -32,7 +32,7 @@ public class PublishScheduler {
         try {
             service.publishDue(Instant.now());
         } catch (RuntimeException e) {
-            log.error("Erreur pendant la publication des posts programmés", e);
+            log.error("Error while publishing scheduled posts", e);
         }
     }
 }

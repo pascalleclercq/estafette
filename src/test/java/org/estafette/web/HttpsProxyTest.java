@@ -14,9 +14,9 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 /**
- * Derrière le proxy HTTPS de l'hébergeur (Koyeb…), avec un vrai serveur Tomcat : c'est Tomcat qui crée le cookie de
- * session, il doit donc lui-même savoir que la requête est arrivée en HTTPS (mêmes réglages que application.properties,
- * que le fichier de configuration des tests remplace).
+ * Behind the host's HTTPS proxy (Koyeb…), with a real Tomcat server: Tomcat creates the session cookie,
+ * so it must itself know that the request came in over HTTPS (same settings as application.properties,
+ * which the test configuration file replaces).
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = {
     "server.forward-headers-strategy=native",
@@ -50,7 +50,7 @@ class HttpsProxyTest {
     void inPlainHttpLocallyTheCookieStaysUsable() throws Exception {
         HttpResponse<String> response = login(false);
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(sessionCookie(response)).doesNotContain("Secure");   // sinon la connexion en http://localhost échouerait
+        assertThat(sessionCookie(response)).doesNotContain("Secure");   // otherwise logging in over http://localhost would fail
         assertThat(response.headers().firstValue("Strict-Transport-Security")).isEmpty();
     }
 }

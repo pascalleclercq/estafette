@@ -21,7 +21,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** Affiche réellement chaque page : attrape les erreurs de template (Thymeleaf) que les tests de service ne voient pas. */
+/** Really renders each page: catches the (Thymeleaf) template errors that service tests do not see. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class PagesRenderTest {
@@ -93,7 +93,7 @@ class PagesRenderTest {
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/png"))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
                 .string("Cache-Control", Matchers.containsString("max-age=")));
-        // une image qui n'appartient pas à cette publication : 404
+        // an image that does not belong to this post: 404
         mvc.perform(get("/posts/" + textOnly.getId() + "/images/" + name).with(admin)).andExpect(status().isNotFound());
     }
 
@@ -117,7 +117,7 @@ class PagesRenderTest {
         mvc.perform(get("/admin/pages").with(admin))
             .andExpect(status().isOk())
             .andExpect(content().string(Matchers.containsString("https://www.facebook.com/MairieDeLille")));
-        // l'éditeur de tous (collaborateurs compris) lit le carnet
+        // everyone's editor (contributors included) reads the directory
         mvc.perform(get("/mentions").with(user("alice").roles("COLLABORATOR")))
             .andExpect(status().isOk())
             .andExpect(content().string(Matchers.containsString("\"name\":\"Mairie de Lille\"")));

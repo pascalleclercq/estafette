@@ -12,7 +12,7 @@
 	<artifactId>estafette</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>estafette</name>
-	<description>Estafette : préparation et validation de publications Facebook pour les associations</description>
+	<description>Estafette: drafting, review and scheduled publishing of Facebook posts for non-profits</description>
 	<url/>
 	<licenses>
 		<license>
@@ -116,7 +116,7 @@
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
 			<plugin>
-				<!-- les tests n'utilisent que la config du classpath, jamais config/application.properties (jeton réel !) -->
+				<!-- tests only use the classpath configuration, never config/application.properties (real token!) -->
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<configuration>

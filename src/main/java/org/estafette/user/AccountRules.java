@@ -3,7 +3,7 @@ package org.estafette.user;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Règles communes aux comptes : page « Utilisateurs » (administrateur) et page « Mon compte ». */
+/** Account rules shared by the "Utilisateurs" page (administrator) and the "Mon compte" page. */
 public final class AccountRules {
 
     public static final int MIN_PASSWORD = 8;
@@ -12,9 +12,9 @@ public final class AccountRules {
     }
 
     /**
-     * Vérification volontairement simple : un « @ », un point dans le domaine, pas d'espace.
+     * Deliberately simple check: an "@", a dot in the domain, no spaces.
      *
-     * @return l'adresse nettoyée, ou {@code null} si elle est vide (pas d'adresse)
+     * @return the cleaned-up address, or {@code null} if it is empty (no address)
      */
     public static String checkEmail(String email) {
         if (email == null || email.isBlank()) {

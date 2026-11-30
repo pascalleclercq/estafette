@@ -51,7 +51,7 @@
 <span th:fragment="avatar" class="fb-avatar"><img th:if="${org.hasLogo()}" th:src="${org.logoUrl}" alt=""><th:block
         th:unless="${org.hasLogo()}" th:text="${#strings.substring(pageName, 0, 1)}">A</th:block></span>
 
-<!-- Images « façon Facebook » : 1 à 5 vignettes, « +N » sur la dernière s'il y en a plus -->
+<!-- Facebook-style images: 1 to 5 tiles, "+N" on the last one if there are more -->
 <div th:fragment="mosaic(post)" th:if="${post.hasImages()}" class="fb-mosaic"
      th:with="n=${post.images.size()}" th:classappend="${'n' + (n > 5 ? 5 : n)}">
     <div class="tile" th:each="img, it : ${post.images}" th:if="${it.index < 5}">

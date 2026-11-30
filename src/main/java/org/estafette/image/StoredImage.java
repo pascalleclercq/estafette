@@ -10,7 +10,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Une image stockée en base : BYTEA (PostgreSQL), LONGBLOB (MariaDB), VARBINARY long (H2). */
+/** An image stored in the database: BYTEA (PostgreSQL), LONGBLOB (MariaDB), long VARBINARY (H2). */
 @Entity
 @Table(name = "stored_image")
 public class StoredImage {
@@ -25,8 +25,8 @@ public class StoredImage {
     @Column(nullable = false)
     private long size;
 
-    // Binaire long explicite, sans @Lob (qui donnait un « large object » oid sur PostgreSQL), et avec une
-    // longueur > 16 Mo (sans elle, MariaDB crée un TINYBLOB de 255 octets) : BYTEA (PostgreSQL), LONGBLOB (MariaDB).
+    // Explicit long binary, without @Lob (which produced an oid "large object" on PostgreSQL), and with a
+    // length > 16 MB (without it, MariaDB creates a 255-byte TINYBLOB): BYTEA (PostgreSQL), LONGBLOB (MariaDB).
     @JdbcTypeCode(SqlTypes.LONG32VARBINARY)
     @Column(nullable = false, length = 20_000_000)
     private byte[] data;

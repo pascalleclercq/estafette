@@ -4,7 +4,7 @@ import java.security.Principal;
 
 import org.springframework.stereotype.Component;
 
-/** Retrouve l'utilisateur applicatif correspondant à l'utilisateur connecté. */
+/** Finds the application user matching the logged-in user. */
 @Component
 public class CurrentUser {
 

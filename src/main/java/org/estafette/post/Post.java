@@ -17,29 +17,29 @@ public class Post {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Titre interne, non publié : sert à retrouver la publication dans les listes. */
+    /** Internal title, not published: used to find the post in lists. */
     @Column(nullable = false, length = 200)
     private String title;
 
-    /** Contenu de l'éditeur (HTML nettoyé). Converti en texte au moment de publier. */
-    // Texte long explicite, sans @Lob (qui donnait un « large object » oid sur PostgreSQL), et avec une
-    // longueur (sans elle, MariaDB crée un TINYTEXT de 255 octets) : TEXT (PostgreSQL), MEDIUMTEXT (MariaDB).
+    /** Editor content (sanitized HTML). Converted to text at publication time. */
+    // Explicit long text, without @Lob (which produced an oid "large object" on PostgreSQL), and with a
+    // length (without it, MariaDB creates a 255-byte TINYTEXT): TEXT (PostgreSQL), MEDIUMTEXT (MariaDB).
     @JdbcTypeCode(SqlTypes.LONG32VARCHAR)
     @Column(nullable = false, length = 1_000_000)
     private String contentHtml = "";
 
-    /** Images jointes (noms de fichiers dans le dossier d'upload), dans l'ordre d'affichage. */
+    /** Attached images (image names), in display order. */
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "post_image", joinColumns = @JoinColumn(name = "post_id"))
     @OrderColumn(name = "position")
     @Column(name = "file", nullable = false)
     private List<String> images = new ArrayList<>();
 
-    /** Ancienne colonne (une seule image) : reprise dans {@link #images} au démarrage, voir ImageMigration. */
+    /** Old column (a single image): moved to {@link #images} at startup, see ImageMigration. */
     @Column(name = "image_file")
     private String legacyImageFile;
 
-    // varchar sans contrainte CHECK : ajouter un statut ne casse pas une base existante (ddl-auto=update)
+    // varchar without a CHECK constraint: adding a status does not break an existing database (ddl-auto=update)
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "varchar(20)")
     private PostStatus status = PostStatus.DRAFT;
@@ -64,8 +64,8 @@ public class Post {
     private Instant publishedAt;
 
     /**
-     * Date de publication : souhait de l'auteur tant que la publication n'est pas validée,
-     * date confirmée par l'administrateur quand le statut est {@link PostStatus#SCHEDULED}.
+     * Publication date: the author's wish as long as the post is not approved,
+     * the date confirmed by the administrator when the status is {@link PostStatus#SCHEDULED}.
      */
     private Instant scheduledAt;
 
@@ -78,7 +78,7 @@ public class Post {
         this.updatedAt = createdAt;
     }
 
-    /** URL de la publication sur Facebook (id au format {page}_{post}). */
+    /** URL of the post on Facebook (id in {page}_{post} format). */
     public String getFacebookUrl() {
         if (facebookPostId == null || facebookPostId.startsWith("simulation-")) {
             return null;

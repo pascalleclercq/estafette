@@ -17,21 +17,21 @@ import org.springframework.security.crypto.encrypt.TextEncryptor;
 import org.springframework.stereotype.Component;
 
 /**
- * Chiffre le jeton de la page Facebook avant de l'enregistrer en base (AES-256-GCM, clé dérivée par PBKDF2,
- * IV aléatoire : {@link Encryptors#delux}).
+ * Encrypts the Facebook Page token before storing it in the database (AES-256-GCM, key derived with PBKDF2,
+ * random IV: {@link Encryptors#delux}).
  * <p>
- * La clé vient de {@code estafette.secret-key} (variable {@code ESTAFETTE_SECRET_KEY}) ou, à défaut, du fichier
- * {@code estafette.secret-key-file} ({@code ./config/secret.key}), créé au premier démarrage. Ce fichier est
- * volontairement hors de {@code data/} : une copie de la base seule ne suffit pas à publier sur la page.
+ * The key comes from {@code estafette.secret-key} ({@code ESTAFETTE_SECRET_KEY} variable) or, failing that, from the
+ * {@code estafette.secret-key-file} file ({@code ./config/secret.key}), created on first startup. This file is
+ * deliberately outside {@code data/}: a copy of the database alone is not enough to publish to the Page.
  */
 @Component
 public class TokenCipher {
 
     private static final Logger log = LoggerFactory.getLogger(TokenCipher.class);
 
-    /** Préfixe des valeurs chiffrées (permet de reconnaître un ancien jeton en clair). */
+    /** Prefix of encrypted values (to recognize an old plain-text token). */
     static final String PREFIX = "enc:v1:";
-    /** Sel fixe : la clé est propre à chaque installation, le sel n'a pas besoin d'être secret. */
+    /** Fixed salt: the key is specific to each installation, the salt does not need to be secret. */
     private static final String SALT = "6573746166657474652d66622d746f6b656e"; // "estafette-fb-token"
     private static final int MIN_KEY_LENGTH = 16;
 
@@ -51,8 +51,8 @@ public class TokenCipher {
     }
 
     /**
-     * @return le jeton en clair ; tel quel s'il n'était pas chiffré (ancienne version) ;
-     *         {@code null} s'il ne peut pas être déchiffré (clé changée ou perdue)
+     * @return the plain-text token; unchanged if it was not encrypted (earlier version);
+     *         {@code null} if it cannot be decrypted (key changed or lost)
      */
     public String decrypt(String stored) {
         if (stored == null || !isEncrypted(stored)) {
@@ -61,8 +61,8 @@ public class TokenCipher {
         try {
             return encryptor.decrypt(stored.substring(PREFIX.length()));
         } catch (RuntimeException e) {
-            log.error("Jeton Facebook illisible : la clé de chiffrement (ESTAFETTE_SECRET_KEY ou config/secret.key) "
-                + "a changé ou a été perdue. Reconnectez la page depuis le menu Facebook.");
+            log.error("Unreadable Facebook token: the encryption key (ESTAFETTE_SECRET_KEY or config/secret.key) "
+                + "has changed or was lost. Reconnect the Page from the Facebook menu.");
             return null;
         }
     }
@@ -88,10 +88,10 @@ public class TokenCipher {
             try {
                 Files.setPosixFilePermissions(keyFile, PosixFilePermissions.fromString("rw-------"));
             } catch (UnsupportedOperationException | IOException ignored) {
-                // Windows : pas de permissions POSIX
+                // Windows: no POSIX permissions
             }
-            log.warn("Clé de chiffrement générée dans {}. Sauvegardez-la À PART du dossier data/ : "
-                + "sans elle, il faudra reconnecter la page Facebook.", keyFile.toAbsolutePath());
+            log.warn("Encryption key generated in {}. Back it up SEPARATELY from the data/ folder: "
+                + "without it, the Facebook Page will have to be reconnected.", keyFile.toAbsolutePath());
             return key;
         } catch (IOException e) {
             throw new UncheckedIOException("Impossible de lire ou créer la clé de chiffrement " + keyFile, e);

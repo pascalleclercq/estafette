@@ -23,13 +23,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Règles du workflow :
+ * Workflow rules:
  * <pre>
- *  BROUILLON ──soumettre──▶ EN ATTENTE ──valider──────────────▶ PUBLIÉE
- *      ▲                     │  │  │                      ▲      ▲
- *      └── À RETRAVAILLER ◀──┘  │  └─programmer─▶ PROGRAMMÉE ──(heure atteinte)
- *          (refus + commentaire)│        │ annuler → EN ATTENTE
- *                               └──(erreur FB)──▶ ÉCHEC ──réessayer / reprogrammer
+ *  DRAFT ──submit──▶ SUBMITTED ──approve──────────────▶ PUBLISHED
+ *    ▲                 │  │  │                     ▲      ▲
+ *    └── REJECTED ◀────┘  │  └─schedule─▶ SCHEDULED ──(time reached)
+ *     (refusal + comment) │       │ cancel → SUBMITTED
+ *                         └──(Facebook error)──▶ FAILED ──retry / reschedule
  * </pre>
  */
 @Service
@@ -60,7 +60,7 @@ public class PostService {
         this.maxDelay = maxDelay;
     }
 
-    // --- Lecture ---
+    // --- Reading ---
 
     public Post get(Long id, AppUser user) {
         Post post = posts.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
@@ -90,7 +90,7 @@ public class PostService {
         return converter.convert(post.getContentHtml());
     }
 
-    // --- Droits ---
+    // --- Permissions ---
 
     public boolean canView(Post post, AppUser user) {
         return user.isAdmin() || isAuthor(post, user);
@@ -123,13 +123,13 @@ public class PostService {
         return post.getAuthor().getId().equals(user.getId());
     }
 
-    // --- Rédaction ---
+    // --- Writing ---
 
-    /** @param wishedAt date de publication souhaitée par l'auteur (facultative) */
     public int getMaxImages() {
         return maxImages;
     }
 
+    /** @param wishedAt publication date wished by the author (optional) */
     public Post create(AppUser author, String title, String html, ImageChanges imageChanges, Instant wishedAt) {
         Post post = new Post(author);
         apply(post, title, html, imageChanges, wishedAt);
@@ -161,7 +161,7 @@ public class PostService {
         if (changes.cover() != null && list.remove(changes.cover())) {
             list.addFirst(changes.cover());
         }
-        // une fois programmée, la date se change via « annuler / reprogrammer », pas depuis l'éditeur
+        // once scheduled, the date is changed through "cancel / reschedule", not from the editor
         if (post.getStatus() != PostStatus.SCHEDULED) {
             post.setScheduledAt(wishedAt == null ? null : wishedAt.truncatedTo(ChronoUnit.MINUTES));
         }
@@ -188,7 +188,7 @@ public class PostService {
         posts.delete(post);
     }
 
-    // --- Validation (administrateur) ---
+    // --- Review (administrator) ---
 
     public void reject(Long id, AppUser admin, String comment) {
         Post post = get(id, admin);
@@ -201,7 +201,7 @@ public class PostService {
         posts.save(post);
     }
 
-    /** Valide et publie immédiatement sur Facebook. */
+    /** Approves and publishes to Facebook immediately. */
     public void approveAndPublish(Long id, AppUser admin) {
         Post post = get(id, admin);
         require(canReview(post, admin), "Cette publication n'est pas en attente de validation.");
@@ -211,7 +211,7 @@ public class PostService {
         publish(id, EnumSet.of(PostStatus.SUBMITTED, PostStatus.FAILED));
     }
 
-    /** Valide et programme la publication : elle partira automatiquement à {@code when}. */
+    /** Approves and schedules the post: it will go out automatically at {@code when}. */
     public void approveAndSchedule(Long id, AppUser admin, Instant when) {
         Post post = get(id, admin);
         require(canReview(post, admin), "Cette publication n'est pas en attente de validation.");
@@ -227,7 +227,7 @@ public class PostService {
         forgetNext();
     }
 
-    /** Annule la programmation : la publication revient « en attente de validation ». */
+    /** Cancels the schedule: the post goes back to "awaiting review". */
     public synchronized void unschedule(Long id, AppUser admin) {
         Post post = get(id, admin);
         require(canUnschedule(post, admin), "Cette publication n'est pas programmée (elle vient peut-être d'être publiée).");
@@ -237,14 +237,14 @@ public class PostService {
     }
 
     /**
-     * Publie les publications programmées dont l'heure est atteinte (appelé chaque minute).
-     * Si l'application était arrêtée et que le retard dépasse {@code app.scheduler.max-delay},
-     * la publication n'est pas envoyée (l'information est peut-être périmée) : elle passe en échec
-     * et un administrateur décide.
+     * Publishes the scheduled posts whose time has come (called every minute).
+     * If the application was stopped and the delay exceeds {@code app.scheduler.max-delay},
+     * the post is not sent (the information may be stale): it is marked as failed
+     * and an administrator decides.
      */
     public void publishDue(Instant now) {
         if (!mayBeDue(now)) {
-            return;   // rien d'échu : pas de requête, la base peut se mettre en veille
+            return;   // nothing due: no query, the database can scale to zero
         }
         for (Post due : posts.findByStatusAndScheduledAtLessThanEqual(PostStatus.SCHEDULED, now)) {
             try {
@@ -253,33 +253,33 @@ public class PostService {
                 if (late.compareTo(maxDelay) > 0) {
                     result = markLate(due.getId(), late);
                 } else {
-                    log.info("Publication programmée n°{} « {} »", due.getId(), due.getTitle());
+                    log.info("Scheduled post #{} \"{}\"", due.getId(), due.getTitle());
                     result = publish(due.getId(), EnumSet.of(PostStatus.SCHEDULED));
                 }
                 if (result != null && result.getStatus() == PostStatus.FAILED) {
-                    notifier.scheduledPublicationFailed(result); // personne ne regarde l'écran à ce moment-là
+                    notifier.scheduledPublicationFailed(result); // nobody is watching the screen at that moment
                 }
             } catch (ResponseStatusException e) {
-                // supprimée ou annulée entre-temps par un administrateur : rien à faire
-                log.info("Publication programmée n°{} ignorée : {}", due.getId(), e.getReason());
+                // deleted or cancelled by an administrator in the meantime: nothing to do
+                log.info("Scheduled post #{} skipped: {}", due.getId(), e.getReason());
             }
         }
         rememberNext(now);
     }
 
-    // --- Prochaine échéance, gardée en mémoire ---
-    // Les bases « serverless » (Koyeb, Neon…) se mettent en veille quelques minutes après la dernière requête et
-    // facturent le temps d'éveil : interroger la base chaque minute la garderait éveillée en permanence.
-    // On ne la consulte donc que lorsqu'une publication est échue, après une programmation, et une fois par jour
-    // (filet de sécurité, par exemple si une autre instance a programmé pendant un redéploiement).
+    // --- Next due time, kept in memory ---
+    // "Serverless" databases (Koyeb, Neon…) suspend a few minutes after the last query and bill the time
+    // they are awake: querying the database every minute would keep it awake all the time.
+    // So it is only queried when a post is due, after a post is scheduled, and once a day
+    // (safety net, for instance if another instance scheduled a post during a redeployment).
 
     private static final Duration RECHECK = Duration.ofHours(24);
-    /** null : inconnue, à relire en base ; vide : aucune publication programmée. */
+    /** null: unknown, to be read from the database; empty: no scheduled post. */
     private Optional<Instant> nextDue;
     private Instant lastLookup;
 
     private synchronized boolean mayBeDue(Instant now) {
-        if (nextDue == null || lastLookup == null || now.isBefore(lastLookup)   // horloge revenue en arrière
+        if (nextDue == null || lastLookup == null || now.isBefore(lastLookup)   // clock went backwards
             || !now.isBefore(lastLookup.plus(RECHECK))) {
             return true;
         }
@@ -289,10 +289,10 @@ public class PostService {
     private synchronized void rememberNext(Instant now) {
         nextDue = posts.findFirstByStatusOrderByScheduledAtAsc(PostStatus.SCHEDULED).map(Post::getScheduledAt);
         lastLookup = now;
-        log.debug("Prochaine publication programmée : {}", nextDue.map(Instant::toString).orElse("aucune"));
+        log.debug("Next scheduled post: {}", nextDue.map(Instant::toString).orElse("none"));
     }
 
-    /** Appelé APRÈS l'enregistrement d'une programmation : le prochain passage relira la base. */
+    /** Called AFTER a schedule is saved: the next run will read the database again. */
     private synchronized void forgetNext() {
         nextDue = null;
     }
@@ -306,13 +306,13 @@ public class PostService {
         post.setPublishError("Non publiée : l'heure prévue est dépassée de " + format(late)
             + " (application arrêtée ?). Publiez-la maintenant ou reprogrammez-la.");
         post.setUpdatedAt(Instant.now());
-        log.warn("Publication programmée n°{} non envoyée : retard de {}", id, late);
+        log.warn("Scheduled post #{} not sent: {} late", id, late);
         return posts.save(post);
     }
 
     /**
-     * Envoi effectif. {@code synchronized} + relecture du statut : un double clic, ou un clic
-     * simultané avec le planificateur, ne peut pas publier deux fois (application mono-instance).
+     * Actual sending. {@code synchronized} + re-reading the status: a double click, or a click at the
+     * same time as the scheduler, cannot publish twice (single-instance application).
      */
     private synchronized Post publish(Long id, EnumSet<PostStatus> allowedFrom) {
         Post post = posts.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

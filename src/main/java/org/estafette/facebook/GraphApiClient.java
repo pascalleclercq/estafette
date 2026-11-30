@@ -19,15 +19,15 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Appels à la Graph API de Meta. Toutes les erreurs sont converties en {@link PublishException}
- * avec un message lisible, <b>sans jamais y laisser de jeton ni de clé secrète</b>.
+ * Calls to Meta's Graph API. All errors are converted into a {@link PublishException}
+ * with a readable message, <b>never leaving a token or app secret in it</b>.
  */
 @Component
 public class GraphApiClient {
 
-    /** Une page Facebook gérée par l'utilisateur, avec son jeton de Page. */
+    /** A Facebook Page managed by the user, with its Page token. */
     public record Page(String id, String name, String accessToken, List<String> tasks) implements Serializable {
-        /** Faute de la tâche CREATE_CONTENT, le rôle de l'utilisateur sur la page ne permet pas de publier. */
+        /** Without the CREATE_CONTENT task, the user's role on the Page does not allow publishing. */
         public boolean canPublish() {
             return tasks == null || tasks.isEmpty() || tasks.contains("CREATE_CONTENT");
         }
@@ -41,7 +41,7 @@ public class GraphApiClient {
         this(props, json, RestClient.builder());
     }
 
-    /** Pour les tests : permet de brancher un faux serveur sur le builder. */
+    /** For tests: allows plugging a fake server into the builder. */
     GraphApiClient(FacebookProperties props, JsonMapper json, RestClient.Builder builder) {
         this.json = json;
         this.client = builder.baseUrl(props.graphUrl() + "/" + props.graphVersion()).build();
@@ -49,7 +49,7 @@ public class GraphApiClient {
 
     // --- Connexion ---
 
-    /** Échange un jeton utilisateur court (≈ 1 h) contre un jeton utilisateur longue durée (≈ 60 jours). */
+    /** Exchanges a short-lived user token (≈ 1 h) for a long-lived user token (≈ 60 days). */
     public String exchangeForLongLivedToken(String appId, String appSecret, String shortLivedToken) {
         String body = call("Échange du jeton", () -> client.get()
             .uri(b -> b.path("/oauth/access_token")
@@ -66,7 +66,7 @@ public class GraphApiClient {
         return token.asString();
     }
 
-    /** Connexion par le bouton Facebook : échange le code reçu au retour contre un jeton utilisateur (court). */
+    /** Login with the Facebook button: exchanges the code received in the callback for a (short-lived) user token. */
     public String exchangeCode(String appId, String appSecret, String redirectUri, String code) {
         String body = call("Connexion Facebook", () -> client.get()
             .uri(u -> u.path("/oauth/access_token")
@@ -84,8 +84,8 @@ public class GraphApiClient {
     }
 
     /**
-     * Pages gérées par l'utilisateur. Obtenus à partir d'un jeton utilisateur longue durée,
-     * les jetons de Page renvoyés <b>n'expirent pas</b>.
+     * Pages managed by the user. When obtained from a long-lived user token,
+     * the returned Page tokens <b>never expire</b>.
      */
     public List<Page> pages(String userToken) {
         String body = call("Liste des pages", () -> client.get()
@@ -104,7 +104,7 @@ public class GraphApiClient {
         return pages;
     }
 
-    /** Vérifie qu'un jeton de Page fonctionne ; renvoie le nom de la page. */
+    /** Checks that a Page token works; returns the Page's name. */
     public String pageName(String pageId, String pageToken) {
         String body = call("Test de connexion", () -> client.get()
             .uri(b -> b.path("/{page}").queryParam("fields", "name").queryParam("access_token", pageToken).build(pageId))
@@ -116,14 +116,14 @@ public class GraphApiClient {
 
     /**
      * <ul>
-     *   <li>texte seul : {@code POST /{page-id}/feed} ({@code message}) ;</li>
-     *   <li>une image : {@code POST /{page-id}/photos} (fichier {@code source} + {@code caption}) ;</li>
-     *   <li>plusieurs images : chaque photo est envoyée <em>sans être publiée</em>
-     *       ({@code /photos}, {@code published=false}), puis une seule publication les regroupe :
-     *       {@code POST /{page-id}/feed} avec {@code attached_media[i]={"media_fbid":"…"}}.</li>
+     *   <li>text only: {@code POST /{page-id}/feed} ({@code message});</li>
+     *   <li>one image: {@code POST /{page-id}/photos} ({@code source} file + {@code caption});</li>
+     *   <li>several images: each photo is uploaded <em>unpublished</em>
+     *       ({@code /photos}, {@code published=false}), then a single post groups them:
+     *       {@code POST /{page-id}/feed} with {@code attached_media[i]={"media_fbid":"…"}}.</li>
      * </ul>
      *
-     * @return identifiant de la publication créée
+     * @return ID of the created post
      */
     public String publish(String pageId, String pageToken, String message, List<ImageData> images) {
         String body;
@@ -166,7 +166,7 @@ public class GraphApiClient {
         MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
         form.add("source", new ByteArrayResource(image.bytes()) {
             @Override
-            public String getFilename() { // nom + type de fichier dans l'envoi multipart
+            public String getFilename() { // file name + type in the multipart upload
                 return image.name();
             }
         });
@@ -189,7 +189,7 @@ public class GraphApiClient {
             JsonNode id = node.hasNonNull("post_id") ? node.get("post_id") : node.get("id");
             return id != null ? id.asString() : body;
         } catch (RuntimeException e) {
-            return body; // HTTP 2xx : la publication a réussi, on ne la signale surtout pas en échec
+            return body; // HTTP 2xx: the post succeeded, it must never be reported as failed
         }
     }
 
@@ -229,7 +229,7 @@ public class GraphApiClient {
         return redact(body);
     }
 
-    /** Les messages d'erreur réseau contiennent l'URL appelée, donc les jetons passés en paramètre. */
+    /** Network error messages contain the called URL, hence the tokens passed as parameters. */
     static String redact(String text) {
         return text == null ? "" : text.replaceAll("(access_token|client_secret|fb_exchange_token|code)=[^&\\s\"']+", "$1=***");
     }

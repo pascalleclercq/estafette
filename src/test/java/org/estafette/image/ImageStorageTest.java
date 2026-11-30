@@ -28,7 +28,7 @@ class ImageStorageTest {
         return new MockMultipartFile("images", "photo.png", "image/png", bytes);
     }
 
-    /** Stockage par défaut : en base, avec import des anciens fichiers au démarrage. */
+    /** Default storage: in the database, with old files imported at startup. */
     @Nested
     @SpringBootTest
     class InDatabase {
@@ -65,8 +65,8 @@ class ImageStorageTest {
             Post post = service.create(alice, "Ancienne", "<p>x</p>", ImageChanges.add(png((byte) 9)), null);
             String name = posts.findById(post.getId()).orElseThrow().getImages().getFirst();
 
-            stored.deleteById(name);                                  // comme une image d'une version précédente :
-            Files.createDirectories(uploadDir);                       // seulement sur le disque
+            stored.deleteById(name);                                  // like an image from an earlier version:
+            Files.createDirectories(uploadDir);                       // only on disk
             Files.write(uploadDir.resolve(name), new byte[] {4, 5, 6});
             assertThat(storage.load(name)).isEmpty();
 
@@ -76,7 +76,7 @@ class ImageStorageTest {
         }
     }
 
-    /** Stockage sur disque, au choix (estafette.images.storage=file). */
+    /** Optional disk storage (estafette.images.storage=file). */
     @Nested
     class OnDisk {
 
@@ -90,7 +90,7 @@ class ImageStorageTest {
             assertThat(storage.load(name).orElseThrow().bytes()).containsExactly(7);
 
             Files.write(dir.getParent().resolve("secret.png"), new byte[] {1});
-            assertThat(storage.load("../secret.png")).isEmpty();      // pas de sortie du dossier
+            assertThat(storage.load("../secret.png")).isEmpty();      // no escaping the folder
 
             storage.delete(name);
             assertThat(dir.resolve(name)).doesNotExist();
@@ -104,7 +104,7 @@ class ImageStorageTest {
         }
     }
 
-    /** Le choix se fait par configuration. */
+    /** The choice is made through configuration. */
     @Nested
     @SpringBootTest(properties = "estafette.images.storage=file")
     class FileModeSelected {

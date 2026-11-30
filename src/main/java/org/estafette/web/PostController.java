@@ -124,7 +124,7 @@ public class PostController {
             try {
                 service.submit(post.getId(), me);
             } catch (ResponseStatusException e) {
-                // le brouillon est enregistré : on revient sur l'éditeur avec le message, sans rien perdre
+                // the draft is saved: back to the editor with the message, without losing anything
                 flash.addFlashAttribute("error", "Brouillon enregistré, mais pas envoyé : " + e.getReason());
                 return "redirect:/posts/" + post.getId() + "/edit";
             }
@@ -152,19 +152,19 @@ public class PostController {
     @GetMapping("/posts/{id}/images/{name}")
     ResponseEntity<byte[]> image(@PathVariable Long id, @PathVariable String name, Principal principal) {
         Post post = service.get(id, currentUser.get(principal));
-        if (!post.getImages().contains(name)) { // seulement les images de cette publication
+        if (!post.getImages().contains(name)) { // only this post's images
             return ResponseEntity.notFound().build();
         }
         return images.load(name)
             .map(img -> ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(img.contentType()))
-                // le nom est unique et une image ne change jamais : cache navigateur (privé : page authentifiée)
+                // the name is unique and an image never changes: browser cache (private: authenticated page)
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate().immutable())
                 .body(img.bytes()))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /** Aperçu en direct depuis l'éditeur : renvoie le texte tel qu'il partira sur Facebook. */
+    /** Live preview from the editor: returns the text exactly as it will go to Facebook. */
     @PostMapping(value = "/preview", produces = "text/plain;charset=UTF-8")
     @ResponseBody
     String preview(@RequestParam(defaultValue = "") String html) {

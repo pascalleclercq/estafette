@@ -1,9 +1,9 @@
 package org.estafette.user;
 
 public enum Role {
-    /** Prépare des publications et les soumet à validation. */
+    /** Drafts posts and submits them for review. */
     COLLABORATOR("Collaborateur"),
-    /** Valide (publie sur Facebook) ou refuse les publications ; gère les utilisateurs. */
+    /** Approves (publishes to Facebook) or rejects posts; manages users. */
     ADMIN("Administrateur");
 
     private final String label;

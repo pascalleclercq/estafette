@@ -1,6 +1,6 @@
 package org.estafette.image;
 
-/** Une image prête à être servie ou envoyée à Facebook. */
+/** An image ready to be served or sent to Facebook. */
 public record ImageData(String name, String contentType, byte[] bytes) {
 
     @Override

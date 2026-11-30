@@ -20,14 +20,14 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
 
 /**
- * Prévient par e-mail les administrateurs actifs qui ont une adresse :
+ * Emails the active administrators who have an address:
  * <ul>
- *   <li>quand une publication est envoyée pour validation ;</li>
- *   <li>quand une publication programmée n'a pas pu partir (erreur Facebook, heure trop dépassée).</li>
+ *   <li>when a post is submitted for review;</li>
+ *   <li>when a scheduled post could not go out (Facebook error, too late).</li>
  * </ul>
- * L'envoi se fait en arrière-plan : un serveur SMTP lent ou en panne ne bloque ni ne fait échouer
- * l'action de l'utilisateur (l'erreur est seulement journalisée). Sans SMTP configuré
- * ({@code spring.mail.host}), les e-mails sont écrits dans les logs.
+ * Emails are sent in the background: a slow or broken SMTP server neither blocks nor fails
+ * the user's action (the error is only logged). Without a configured SMTP server
+ * ({@code spring.mail.host}), emails are written to the logs.
  */
 @Component
 public class AdminNotifier {
@@ -80,7 +80,7 @@ public class AdminNotifier {
     private void send(String subject, String text) {
         List<AppUser> admins = users.findByRoleAndEnabledTrueAndEmailIsNotNull(Role.ADMIN);
         if (admins.isEmpty()) {
-            log.info("Notification non envoyée (aucun administrateur avec une adresse e-mail) : {}", subject);
+            log.info("Notification not sent (no administrator with an email address): {}", subject);
             return;
         }
         String fullSubject = "[Estafette] " + subject;
@@ -97,7 +97,7 @@ public class AdminNotifier {
 
         JavaMailSender sender = mailSender.getIfAvailable();
         if (sender == null) {
-            messages.forEach(m -> log.info("[E-MAIL, SMTP non configuré] À : {}\nSujet : {}\n{}",
+            messages.forEach(m -> log.info("[EMAIL, SMTP not configured] To: {}\nSubject: {}\n{}",
                 String.join(", ", m.getTo()), m.getSubject(), m.getText()));
             return;
         }
@@ -106,9 +106,9 @@ public class AdminNotifier {
         executor.execute(() -> messages.forEach(m -> {
             try {
                 sender.send(m);
-                log.info("E-mail envoyé à {} : {}", String.join(", ", m.getTo()), m.getSubject());
+                log.info("Email sent to {}: {}", String.join(", ", m.getTo()), m.getSubject());
             } catch (MailException e) {
-                log.warn("Échec d'envoi de l'e-mail à {} : {}", String.join(", ", m.getTo()), e.getMessage());
+                log.warn("Failed to send email to {}: {}", String.join(", ", m.getTo()), e.getMessage());
             }
         }));
     }
@@ -130,7 +130,7 @@ public class AdminNotifier {
         if (text.length() <= EXCERPT) {
             return text;
         }
-        int end = Character.isHighSurrogate(text.charAt(EXCERPT - 1)) ? EXCERPT - 1 : EXCERPT; // gras Unicode = 2 caractères
+        int end = Character.isHighSurrogate(text.charAt(EXCERPT - 1)) ? EXCERPT - 1 : EXCERPT; // Unicode bold = 2 chars
         return text.substring(0, end) + "…";
     }
 }
