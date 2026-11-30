@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Connexion')}"></head>
+<body>
+<main class="container login">
+    <article>
+        <img th:if="${org.hasLogo()}" th:src="${org.logoUrl}" alt="" class="login-logo">
+        <h1>📨 Estafette</h1>
+        <p class="muted">Publications Facebook de
+            <a th:if="${org.url}" th:href="${org.url}" th:text="${org.name}" target="_blank" rel="noopener">l'association</a><strong
+               th:unless="${org.url}" th:text="${org.name}">l'association</strong> : préparer, valider, publier.</p>
+        <p th:if="${param.error}" class="flash error">Identifiant ou mot de passe incorrect.</p>
+        <p th:if="${param.logout}" class="flash success">Vous êtes déconnecté.</p>
+        <form th:action="@{/login}" method="post">
+            <label>Identifiant
+                <input type="text" name="username" autocomplete="username" required autofocus>
+            </label>
+            <label>Mot de passe
+                <input type="password" name="password" autocomplete="current-password" required>
+            </label>
+            <button type="submit">Se connecter</button>
+        </form>
+    </article>
+</main>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Utilisateurs')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <h2>Utilisateurs</h2>
+    <p class="hint">
+        🔔 Les administrateurs actifs qui ont une adresse e-mail sont prévenus quand une publication attend une validation,
+        et quand une publication programmée n'a pas pu partir.
+        <span th:unless="${mailConfigured}"><br>⚠️ Aucun serveur d'envoi (SMTP) n'est configuré : les e-mails sont seulement écrits dans les logs.
+            Voir le README, section « Notifications par e-mail ».</span>
+    </p>
+
+    <div class="table-wrap">
+        <table class="striped">
+            <thead>
+            <tr><th>Nom</th><th>Identifiant</th><th>Rôle</th><th>E-mail</th><th>État</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="u : ${users}">
+                <td th:text="${u.displayName}">Nom</td>
+                <td><code th:text="${u.username}">login</code></td>
+                <td th:text="${u.role.label}">Rôle</td>
+                <td>
+                    <form th:action="@{/admin/users/{id}/email(id=${u.id})}" method="post" class="inline-form">
+                        <input type="email" name="email" th:value="${u.email}" placeholder="aucune" maxlength="254">
+                        <button type="submit" class="secondary outline small">OK</button>
+                    </form>
+                    <small th:if="${u.admin and u.email != null and u.enabled}" class="muted" title="Reçoit les notifications">🔔</small>
+                </td>
+                <td th:text="${u.enabled} ? 'Actif' : 'Désactivé'">Actif</td>
+                <td>
+                    <form th:action="@{/admin/users/{id}/password(id=${u.id})}" method="post" class="inline-form">
+                        <input type="password" name="password" placeholder="Nouveau mot de passe" minlength="8" required>
+                        <button type="submit" class="secondary outline small">Changer</button>
+                    </form>
+                    <form th:unless="${u.id == me.id}" th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post" class="inline">
+                        <button type="submit" class="secondary outline small" th:text="${u.enabled} ? 'Désactiver' : 'Réactiver'">Désactiver</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <article>
+        <h4>Ajouter un utilisateur</h4>
+        <form th:action="@{/admin/users}" method="post">
+            <div class="grid">
+                <label>Nom affiché <input type="text" name="displayName" required></label>
+                <label>Identifiant <input type="text" name="username" required autocomplete="off"></label>
+            </div>
+            <div class="grid">
+                <label>Mot de passe <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
+                <label>Rôle
+                    <select name="role">
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}">Rôle</option>
+                    </select>
+                </label>
+            </div>
+            <label>E-mail <small class="muted">(facultatif — un administrateur avec une adresse reçoit les notifications)</small>
+                <input type="email" name="email" maxlength="254" autocomplete="off">
+            </label>
+            <button type="submit">Créer</button>
+        </form>
+    </article>
+</main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Données locales ###
+data/
+
+### Configuration locale de l instance (peut contenir des secrets) ###
+config/application.yml
+config/secret.key
+.env.local
+target/
+
+### Fichiers propres à l'instance de l'auteur (nom de l'association, hôte de base, image Docker) ###
+deploy.sh
+captures/
+docs/
+capture.png
+FB App.png

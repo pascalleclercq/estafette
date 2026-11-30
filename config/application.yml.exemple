@@ -1,0 +1,44 @@
+# Configuration d'une instance d'Estafette.
+# Copiez ce fichier en config/application.yml (ignoré par git) et adaptez-le.
+# Spring Boot le charge automatiquement quand l'application est lancée depuis ce dossier.
+# (YAML : les accents s'écrivent normalement, le fichier est lu en UTF-8.)
+
+estafette:
+  organization:
+    name: Mon association
+    url: https://exemple.org
+    logo-url:            # logo carré (URL publique), facultatif
+
+facebook:
+  page-id: ${FACEBOOK_PAGE_ID:}
+  page-name:           # par défaut : nom de l'organisation
+  # Le jeton donne le droit de publier : passez-le par la variable d'environnement FACEBOOK_PAGE_TOKEN
+  page-access-token: ${FACEBOOK_PAGE_TOKEN:}
+
+# --- Notifications par e-mail des administrateurs (facultatif) ---
+# Sans serveur SMTP, les e-mails sont seulement écrits dans les logs.
+#spring:
+#  mail:
+#    host: smtp.exemple.org
+#    port: 587
+#    username: estafette@exemple.org
+#    password: ${ESTAFETTE_SMTP_PASSWORD:}   # par variable d'environnement
+#    properties.mail.smtp.auth: true
+#    properties.mail.smtp.starttls.enable: true
+#estafette:
+#  mail:
+#    from: "Estafette <estafette@exemple.org>"
+#    app-url: https://estafette.exemple.org     # adresse publique, pour les liens dans les e-mails
+
+# --- Chiffrement du jeton Facebook ---
+# Par défaut, une clé est générée dans config/secret.key au premier démarrage.
+# Vous pouvez la fournir vous-même (16 caractères minimum), par variable d'environnement :
+#estafette:
+#  secret-key: ${ESTAFETTE_SECRET_KEY:}
+
+# --- Base de données (facultatif) ---
+# Par défaut : fichier H2 dans data/. Pour MariaDB / MySQL (base en utf8mb4 obligatoire) :
+# (clés « à plat » : pas de conflit avec un autre bloc spring: du fichier)
+#spring.datasource.url: jdbc:mariadb://serveur:3306/estafette
+#spring.datasource.username: estafette
+#spring.datasource.password: ${ESTAFETTE_DB_PASSWORD:}

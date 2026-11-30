@@ -1,0 +1,194 @@
+:root {
+    --fb-blue: #1877f2;
+    --ok: #1e7e34;
+    --ok-bg: #e6f4ea;
+    --ko: #b3261e;
+    --ko-bg: #fdecea;
+    --warn-bg: #fff4e0;
+    --warn: #8a5300;
+    --fb-card-bg: #ffffff;
+    --fb-card-fg: #050505;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --ok: #7ee2a0; --ok-bg: #12301d;
+        --ko: #ffb4ab; --ko-bg: #3b1512;
+        --warn: #ffcf8a; --warn-bg: #3a2a0f;
+        --fb-card-bg: #242526; --fb-card-fg: #e4e6eb;
+    }
+}
+
+body { background: var(--pico-background-color); }
+.brand { text-decoration: none; display: inline-flex; align-items: center; gap: .5rem; }
+.brand-logo { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; }
+.brand-org { margin-left: .6rem; }
+.login-logo { width: 72px; height: 72px; border-radius: 12px; object-fit: cover; margin-bottom: 1rem; }
+.muted { color: var(--pico-muted-color); }
+.hint { font-size: .85rem; color: var(--pico-muted-color); }
+.pre { white-space: pre-wrap; }
+.hidden { display: none !important; }
+.inline { display: inline; margin: 0; }
+.inline-form { display: inline-flex; gap: .4rem; margin: 0 .4rem 0 0; }
+.inline-form input { margin: 0; padding: .3rem .5rem; height: auto; width: 13rem; }
+.inline-form input[type=email] { width: 15rem; }
+button.small, .small { padding: .3rem .7rem; font-size: .85rem; margin: 0; }
+.table-wrap { overflow-x: auto; }
+
+.banner-dryrun {
+    margin: 0 0 1rem; padding: .5rem .9rem; border-radius: var(--pico-border-radius);
+    background: var(--warn-bg); color: var(--warn); font-size: .9rem;
+}
+
+.flash { padding: .8rem 1rem; margin-bottom: 1rem; }
+.flash.success { background: var(--ok-bg); color: var(--ok); }
+.flash.error { background: var(--ko-bg); color: var(--ko); }
+.flash.warning { background: var(--warn-bg); color: var(--warn); }
+
+.status {
+    display: inline-block; padding: .1rem .55rem; border-radius: 1rem;
+    font-size: .8rem; font-weight: 600; white-space: nowrap;
+    background: var(--pico-secondary-background); color: var(--pico-secondary-inverse);
+}
+.status-submitted { background: #f0a020; color: #222; }
+.status-rejected { background: #c0392b; color: #fff; }
+.status-published { background: var(--fb-blue); color: #fff; }
+.status-failed { background: #7b1fa2; color: #fff; }
+.status-scheduled { background: #0f8a8a; color: #fff; }
+.flash.scheduled, .flash.info { background: var(--pico-card-sectioning-background-color); border-left: 4px solid #0f8a8a; }
+.schedule-form { border-top: 1px solid var(--pico-muted-border-color); padding-top: .8rem; }
+h3.section { margin-top: 2.5rem; }
+.fb-status { border-left: 4px solid var(--pico-muted-border-color); }
+.fb-status.connected { border-left-color: var(--fb-blue); }
+.fb-status h4 { margin-bottom: .4rem; }
+.warn-text { color: var(--warn); }
+details { margin-bottom: 1rem; }
+
+/* Mise en page éditeur / aperçu */
+.editor-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 2rem; align-items: start; }
+@media (max-width: 900px) { .editor-layout { grid-template-columns: minmax(0, 1fr); } }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.actions button, .actions a { margin: 0; }
+.stack { display: flex; flex-direction: column; gap: .8rem; }
+.stack form, .stack button, .stack [role=button] { margin: 0; width: 100%; }
+button.publish { background: var(--fb-blue); border-color: var(--fb-blue); }
+button.danger { color: var(--ko); border-color: var(--ko); }
+
+/* Quill */
+#editor { min-height: 14rem; font-size: 1rem; background: var(--pico-form-element-background-color); }
+.ql-toolbar.ql-snow, .ql-container.ql-snow { border-color: var(--pico-form-element-border-color); }
+.ql-toolbar.ql-snow { border-radius: var(--pico-border-radius) var(--pico-border-radius) 0 0; background: var(--pico-card-sectioning-background-color); }
+.ql-container.ql-snow { border-radius: 0 0 var(--pico-border-radius) var(--pico-border-radius); font-family: inherit; }
+.ql-editor.ql-blank::before { color: var(--pico-muted-color); }
+@media (prefers-color-scheme: dark) {
+    .ql-snow .ql-stroke { stroke: #ccc; }
+    .ql-snow .ql-fill { fill: #ccc; }
+    .ql-snow .ql-picker { color: #ccc; }
+}
+
+/* Aperçu « carte Facebook » */
+.fb-card {
+    background: var(--fb-card-bg); color: var(--fb-card-fg);
+    border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.2); overflow: hidden;
+    font-family: Segoe UI, Helvetica, Arial, sans-serif; font-size: 15px;
+}
+.fb-header { display: flex; gap: .6rem; align-items: center; padding: .75rem 1rem 0; line-height: 1.2; }
+.fb-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.fb-avatar {
+    width: 40px; height: 40px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; background: var(--fb-blue); color: #fff; font-weight: 700;
+}
+.fb-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: .75rem 1rem; min-height: 2.5rem; }
+.fb-image { display: block; width: 100%; height: auto; }
+
+/* Mosaïque d'images (aperçu) */
+.fb-mosaic { display: grid; gap: 2px; grid-template-columns: 1fr 1fr; }
+.fb-mosaic .tile { position: relative; aspect-ratio: 1; overflow: hidden; background: #000; }
+.fb-mosaic .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fb-mosaic.n1 { grid-template-columns: 1fr; }
+.fb-mosaic.n1 .tile { aspect-ratio: auto; background: none; }
+.fb-mosaic.n1 .tile img { height: auto; }
+.fb-mosaic.n3 .tile:first-child { grid-column: span 2; aspect-ratio: 2 / 1; }
+.fb-mosaic.n5 { grid-template-columns: repeat(6, 1fr); }
+.fb-mosaic.n5 .tile { grid-column: span 2; }
+.fb-mosaic.n5 .tile:nth-child(-n+2) { grid-column: span 3; }
+.fb-mosaic .more {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    background: rgba(0,0,0,.45); color: #fff; font-size: 2rem; font-weight: 600;
+}
+
+/* Vignettes dans l'éditeur */
+.images-field legend { margin-bottom: .4rem; }
+.thumbs { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .6rem; }
+.thumbs:empty { display: none; }
+.thumb { width: 118px; font-size: .8rem; position: relative; }
+.thumb img { width: 118px; height: 118px; object-fit: cover; border-radius: 6px; display: block; }
+.thumb.removed img { opacity: .3; }
+.thumb-opt { display: flex; align-items: center; gap: .3rem; margin: .2rem 0 0; font-size: .8rem; }
+.thumb-opt input { margin: 0; }
+.thumb .remove-new {
+    position: absolute; top: 4px; right: 4px; padding: 0 .45rem; line-height: 1.5rem; margin: 0;
+    border-radius: 50%; font-size: .8rem; background: rgba(0,0,0,.6); border: none; color: #fff;
+}
+
+.queue-item header { margin-bottom: .5rem; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+.login { max-width: 26rem; margin-top: 10vh; }
+
+/* Téléphone : le menu passe à la ligne au lieu de déborder */
+@media (max-width: 768px) {
+    header.container > nav { flex-direction: column; align-items: flex-start; }
+    header.container > nav ul { flex-wrap: wrap; margin-left: 0; }
+    header.container > nav ul li { padding-top: .3rem; padding-bottom: .3rem; }
+    .brand-org { display: none; }
+}
+
+/* Extraits du texte Facebook hors de la carte : même police que l'aperçu, pour que les accents
+   combinés sur le gras/italique Unicode s'affichent correctement */
+.queue-item .pre { font-family: "Segoe UI", Helvetica, Arial, sans-serif; }
+
+/* Mon compte */
+.account { max-width: 52rem; }
+
+/* Menu : chaque libellé sur une ligne, espacements resserrés */
+header.container > nav a, header.container > nav button, .brand-org { white-space: nowrap; }
+header.container > nav ul li { padding-left: .45rem; padding-right: .45rem; }
+@media (max-width: 1599px) {
+    .brand-org, .account-name { display: none; }
+}
+
+
+/* Bouton « Se connecter avec Facebook » */
+.oauth-box { margin: 1rem 0 1.5rem; }
+a.fb-login {
+    display: inline-flex; align-items: center; gap: .6rem;
+    background: #1877f2; border-color: #1877f2; color: #fff; font-weight: 600;
+}
+a.fb-login:hover { background: #166fe5; border-color: #166fe5; }
+details details { margin-left: 1rem; }
+
+/* Mentions de pages (« @ ») */
+.ql-editor .mention {
+    background: color-mix(in srgb, var(--fb-blue) 14%, transparent); color: var(--fb-blue);
+    border-radius: 4px; padding: 0 .15em; font-weight: 600; white-space: nowrap;
+}
+.mention-menu {
+    position: absolute; z-index: 20; min-width: 14rem; max-width: 22rem; margin: 0; padding: .25rem 0; list-style: none;
+    background: var(--pico-card-background-color); border: 1px solid var(--pico-form-element-border-color);
+    border-radius: var(--pico-border-radius); box-shadow: 0 4px 14px rgba(0,0,0,.18); font-size: .95rem;
+}
+.mention-menu li { padding: .35rem .8rem; margin: 0; cursor: pointer; list-style: none; }
+.mention-menu li.active, .mention-menu li:hover { background: var(--fb-blue); color: #fff; }
+.mentions-box { padding: .75rem 1rem; margin-top: 1rem; }
+.mentions-box h5 { margin-bottom: .4rem; }
+.mentions-box ul { margin-bottom: .4rem; padding-left: 1.1rem; }
+.mentions-box li { list-style: disc; margin-bottom: .15rem; }
+.page-book input { margin-bottom: 0; }
+.page-book .url-cell { display: flex; gap: .4rem; align-items: center; }
+.page-book .row-actions { white-space: nowrap; }
+.page-book td { padding: .4rem .5rem; vertical-align: middle; }
+.page-book td:nth-child(1) { width: 30%; }
+.page-book td:nth-child(3) { width: 12rem; }
+.page-book .row-actions { width: 1%; }
+.page-book .row-actions form { display: inline-block; margin: 0; }
+.page-book .row-actions button { width: auto; margin: 0; padding: .35rem .7rem; }

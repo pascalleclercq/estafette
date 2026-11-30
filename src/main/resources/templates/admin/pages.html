@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Carnet de pages')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <h2>📒 Carnet de pages</h2>
+    <p class="hint">
+        Les pages Facebook que l'association mentionne souvent : partenaires, mairie, autres associations…
+        Dans l'éditeur, tapez <kbd>@</kbd> puis le début du nom pour en insérer une.
+    </p>
+    <article class="flash info" th:unless="${pageMentioning}">
+        <strong>Les mentions partent en clair.</strong> Facebook réserve les vrais tags (nom cliquable, page prévenue) aux
+        applications validées par Meta (fonctionnalité « Page Mentioning »). Pour l'instant, Estafette publie le nom de
+        la page, puis affiche sur la publication la liste des pages à taguer à la main sur Facebook.
+        Renseignez donc l'<strong>adresse</strong> de chaque page : elle sert à la retrouver.
+    </article>
+    <article class="flash success" th:if="${pageMentioning}">
+        <strong>Vrais tags activés</strong> (FACEBOOK_PAGE_MENTIONING) : les pages dont l'identifiant est renseigné sont
+        taguées automatiquement. Sans identifiant, leur nom part en clair.
+    </article>
+
+    <div class="table-wrap" th:unless="${pages.isEmpty()}">
+        <table class="striped page-book">
+            <thead>
+            <tr><th>Nom affiché</th><th>Adresse Facebook</th><th>Identifiant <small class="muted">(facultatif)</small></th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${pages}">
+                <td><input type="text" name="name" th:value="${p.name}" th:attr="form=${'page-' + p.id}" required maxlength="150" aria-label="Nom affiché"></td>
+                <td class="url-cell">
+                    <input type="text" name="url" th:value="${p.url}" th:attr="form=${'page-' + p.id}" placeholder="https://www.facebook.com/…" aria-label="Adresse Facebook">
+                    <a th:if="${p.url}" th:href="${p.url}" target="_blank" rel="noopener" title="Ouvrir sur Facebook">↗</a>
+                </td>
+                <td><input type="text" name="pageId" th:value="${p.pageId}" th:attr="form=${'page-' + p.id}" inputmode="numeric" placeholder="—" aria-label="Identifiant de la page"></td>
+                <td class="row-actions">
+                    <form th:id="${'page-' + p.id}" th:action="@{/admin/pages/{id}(id=${p.id})}" method="post" class="inline">
+                        <button type="submit" class="secondary outline small">Enregistrer</button>
+                    </form>
+                    <form th:action="@{/admin/pages/{id}/delete(id=${p.id})}" method="post" class="inline"
+                          th:data-name="${p.name}" onsubmit="return confirm('Retirer « ' + this.dataset.name + ' » du carnet ?');">
+                        <button type="submit" class="danger outline small" title="Retirer du carnet">✕</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <p th:if="${pages.isEmpty()}" class="muted">Le carnet est vide : ajoutez une première page ci-dessous.</p>
+
+    <article>
+        <h4>Ajouter une page</h4>
+        <form th:action="@{/admin/pages}" method="post">
+            <div class="grid">
+                <label>Nom affiché dans la publication
+                    <input type="text" name="name" required maxlength="150" placeholder="ex. Mairie de Lille">
+                </label>
+                <label>Adresse de la page Facebook
+                    <input type="text" name="url" placeholder="https://www.facebook.com/MairieDeLille">
+                </label>
+            </div>
+            <label>Identifiant de la page <small class="muted">(facultatif — utile seulement pour les vrais tags :
+                sur la page, « À propos » → « Transparence de la Page » → « ID de la Page »)</small>
+                <input type="text" name="pageId" inputmode="numeric" placeholder="ex. 100064512345678">
+            </label>
+            <button type="submit">Ajouter au carnet</button>
+        </form>
+    </article>
+</main>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${post.title})}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+
+    <hgroup>
+        <h2 th:text="${post.title}">Titre</h2>
+        <p>
+            <span th:replace="~{layout :: status(${post})}"></span>
+            · par <strong th:text="${post.author.displayName}">Auteur</strong>
+            · modifiée le <span th:text="${@dates.fmt(post.updatedAt)}"></span>
+        </p>
+    </hgroup>
+
+    <article th:if="${post.status.name() == 'REJECTED' and post.reviewComment != null}" class="flash warning">
+        <strong th:text="'Retour de ' + ${post.reviewer?.displayName} + ' :'">Retour :</strong>
+        <span class="pre" th:text="${post.reviewComment}"></span>
+    </article>
+    <article th:if="${post.status.name() == 'SCHEDULED'}" class="flash scheduled">
+        📅 Programmée pour le <strong th:text="${@dates.fmt(post.scheduledAt)}"></strong>
+        (validée par <span th:text="${post.reviewer?.displayName}"></span>).
+        Elle partira automatiquement si l'application est en marche à cette heure-là.
+    </article>
+    <article th:if="${post.scheduledAt != null and (post.status.name() == 'DRAFT' or post.status.name() == 'SUBMITTED' or post.status.name() == 'REJECTED')}"
+             class="flash info">
+        Date de publication souhaitée par l'auteur : <strong th:text="${@dates.fmt(post.scheduledAt)}"></strong>
+    </article>
+    <article th:if="${post.status.name() == 'FAILED'}" class="flash error">
+        <strong>Facebook a renvoyé une erreur :</strong> <span th:text="${post.publishError}"></span>
+    </article>
+    <article th:if="${post.status.name() == 'PUBLISHED'}" class="flash success">
+        Publiée le <span th:text="${@dates.fmt(post.publishedAt)}"></span>
+        par <span th:text="${post.reviewer?.displayName}"></span>.
+        <a th:if="${post.facebookUrl}" th:href="${post.facebookUrl}" target="_blank" rel="noopener">Voir sur Facebook ↗</a>
+        <small th:unless="${post.facebookUrl}" class="muted">(simulation : <span th:text="${post.facebookPostId}"></span>)</small>
+    </article>
+
+    <div class="editor-layout">
+        <section>
+            <h4>Tel que publié sur Facebook</h4>
+            <div class="fb-card">
+                <div class="fb-header">
+                    <span th:replace="~{layout :: avatar}"></span>
+                    <div><strong th:text="${pageName}">Mon association</strong><br><small class="muted">🌍</small></div>
+                </div>
+                <div class="fb-text" th:text="${fbText}">Texte</div>
+                <div th:replace="~{layout :: mosaic(${post})}"></div>
+            </div>
+        </section>
+
+        <aside>
+            <h4>Actions</h4>
+            <div class="stack">
+                <a th:if="${canEdit}" th:href="@{/posts/{id}/edit(id=${post.id})}" role="button" class="secondary">Modifier</a>
+
+                <form th:if="${canSubmit}" th:action="@{/posts/{id}/submit(id=${post.id})}" method="post">
+                    <button type="submit">Envoyer pour validation</button>
+                </form>
+
+                <th:block th:if="${canReview}">
+                    <form th:action="@{/admin/posts/{id}/publish(id=${post.id})}" method="post"
+                          onsubmit="this.querySelector('button').setAttribute('aria-busy','true');
+                                    return confirm('Publier maintenant sur la page Facebook ?');">
+                        <button type="submit" class="publish"
+                                th:text="${post.status.name() == 'FAILED'} ? 'Publier maintenant' : '✔ Valider et publier maintenant'">Valider et publier</button>
+                    </form>
+                    <form th:action="@{/admin/posts/{id}/schedule(id=${post.id})}" method="post" class="schedule-form">
+                        <label>…ou programmer pour le
+                            <input type="datetime-local" name="scheduledAt" required
+                                   th:value="${@dates.inputIfFuture(post.scheduledAt)}"
+                                   th:min="${@dates.minInput()}">
+                        </label>
+                        <button type="submit" class="secondary">📅 Valider et programmer</button>
+                    </form>
+                    <form th:action="@{/admin/posts/{id}/reject(id=${post.id})}" method="post">
+                        <label>Renvoyer à l'auteur avec un commentaire
+                            <textarea name="comment" rows="3" required placeholder="Ce qu'il faut corriger…"></textarea>
+                        </label>
+                        <button type="submit" class="secondary outline">Renvoyer pour correction</button>
+                    </form>
+                </th:block>
+
+                <form th:if="${canUnschedule}" th:action="@{/admin/posts/{id}/unschedule(id=${post.id})}" method="post">
+                    <button type="submit" class="secondary outline">Annuler la programmation</button>
+                </form>
+
+                <form th:if="${canDelete}" th:action="@{/posts/{id}/delete(id=${post.id})}" method="post"
+                      onsubmit="return confirm('Supprimer cette publication ? (Si elle est déjà sur Facebook, elle y restera.)');">
+                    <button type="submit" class="danger outline">Supprimer</button>
+                </form>
+            </div>
+
+            <article class="mentions-box" th:unless="${mentions.isEmpty()}">
+                <h5>Pages mentionnées</h5>
+                <ul>
+                    <li th:each="m : ${mentions}">
+                        <a th:if="${m.url}" th:href="${m.url}" target="_blank" rel="noopener" th:text="${m.name}">Mairie</a>
+                        <span th:unless="${m.url}" th:text="${m.name}">Mairie</span>
+                        <small th:if="${pageMentioning and m.pageId != null}" class="muted">· tag automatique</small>
+                    </li>
+                </ul>
+                <p class="hint" th:if="${post.status.name() == 'PUBLISHED' and !pageMentioning}">
+                    Facebook ne permet pas encore à Estafette de créer les tags : le nom de ces pages est publié en clair.
+                    Pour les taguer, ouvrez la publication
+                    <a th:if="${post.facebookUrl}" th:href="${post.facebookUrl}" target="_blank" rel="noopener">sur Facebook ↗</a><span th:unless="${post.facebookUrl}">sur Facebook</span>,
+                    menu <strong>⋯ → Modifier la publication</strong>, effacez le nom puis tapez <kbd>@</kbd> et le début du nom.
+                </p>
+                <p class="hint" th:if="${post.status.name() != 'PUBLISHED' and !pageMentioning}">
+                    Les noms partiront en clair ; une fois la publication en ligne, vous pourrez les taguer sur Facebook.
+                </p>
+            </article>
+
+            <p class="hint" th:if="${post.submittedAt}">Soumise le <span th:text="${@dates.fmt(post.submittedAt)}"></span></p>
+        </aside>
+    </div>
+</main>
+</body>
+</html>

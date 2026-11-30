@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Connecter Facebook')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <h2>Connecter Facebook</h2>
+    <p class="hint">📒 Pages à mentionner avec <kbd>@</kbd> dans l'éditeur : <a th:href="@{/admin/pages}">carnet de pages</a>.</p>
+
+    <!-- État actuel -->
+    <article th:if="${fb.configured}" class="fb-status connected">
+        <h4>✅ Page connectée : <span th:text="${fb.pageName ?: fb.pageId}">Ma page</span></h4>
+        <p class="muted">
+            Identifiant <code th:text="${fb.pageId}">123</code> · <span th:text="${fb.source.label}">source</span>
+            <th:block th:if="${fb.connectedAt}">, le <span th:text="${@dates.fmt(fb.connectedAt)}"></span>
+                par <span th:text="${fb.connectedBy}"></span></th:block>.
+        </p>
+        <p th:if="${fb.tokenUnreadable}" class="flash error">
+            ⚠️ Le jeton de cette page est <strong>illisible</strong> : la clé de chiffrement
+            (<code>ESTAFETTE_SECRET_KEY</code> ou <code>config/secret.key</code>) a changé ou a été perdue.
+            Les publications échoueront tant que la page n'est pas reconnectée avec l'assistant ci-dessous.
+        </p>
+        <p th:if="${fb.source.name() == 'INTERFACE' and !fb.tokenUnreadable}" class="hint">🔒 Le jeton de la page est chiffré dans la base.</p>
+        <div class="actions">
+            <form th:action="@{/admin/facebook/test}" method="post" class="inline">
+                <button type="submit" class="secondary">Tester la connexion</button>
+            </form>
+            <form th:if="${fb.source.name() == 'INTERFACE'}" th:action="@{/admin/facebook/disconnect}" method="post" class="inline"
+                  onsubmit="return confirm('Déconnecter la page ? Les publications programmées ne partiront plus sur Facebook.');">
+                <button type="submit" class="danger outline">Déconnecter</button>
+            </form>
+        </div>
+        <p th:if="${fb.source.name() == 'CONFIGURATION'}" class="hint">
+            Pour changer de page, utilisez l'assistant ci-dessous : une page connectée ici est prioritaire sur la configuration.
+        </p>
+    </article>
+    <article th:unless="${fb.configured}" class="fb-status">
+        <h4>Aucune page connectée</h4>
+        <p class="muted">Estafette est en mode simulation : les publications validées ne partent pas sur Facebook.</p>
+    </article>
+
+    <!-- Étape 3 : choix de la page -->
+    <article th:if="${pages}">
+        <h3>3. Choisissez la page à connecter</h3>
+        <form th:action="@{/admin/facebook/connect}" method="post">
+            <fieldset>
+                <label th:each="p, it : ${pages}">
+                    <input type="radio" name="pageId" th:value="${p.id}" th:checked="${it.first}" th:disabled="${!p.canPublish()}" required>
+                    <strong th:text="${p.name}">Page</strong> <small class="muted" th:text="${p.id}"></small>
+                    <small th:unless="${p.canPublish()}" class="warn-text">— votre rôle sur cette page ne permet pas de publier</small>
+                </label>
+            </fieldset>
+            <div class="actions">
+                <button type="submit">Connecter cette page</button>
+            </div>
+        </form>
+        <form th:action="@{/admin/facebook/cancel}" method="post">
+            <button type="submit" class="secondary outline small">Annuler</button>
+        </form>
+    </article>
+
+    <!-- Étapes 1 et 2 -->
+    <article th:unless="${pages}">
+        <h3 th:text="${fb.configured} ? 'Connecter une autre page' : 'Connecter la page de l\'association'">Connecter</h3>
+        <p>Il faut être <strong>administrateur de la page Facebook</strong>.</p>
+
+        <!-- Méthode simple : bouton OAuth (app Meta configurée par variables d'environnement) -->
+        <div th:if="${oauth}" class="oauth-box">
+            <a th:href="@{/admin/facebook/oauth/start}" role="button" class="fb-login">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07"/></svg>
+                Se connecter avec Facebook
+            </a>
+            <p class="hint">Facebook vous demande d'autoriser l'app et de <strong>cocher la page</strong> de l'association,
+                puis vous ramène ici pour la choisir.</p>
+        </div>
+        <div th:unless="${oauth}" class="flash info">
+            <strong>Astuce :</strong> pour remplacer les étapes ci-dessous par un simple bouton « Se connecter avec Facebook »,
+            définissez les variables <code>FACEBOOK_APP_ID</code> et <code>FACEBOOK_APP_SECRET</code> (puis redémarrez),
+            et ajoutez cette adresse dans l'app Meta, <em>Facebook Login for Business → Paramètres → URI de redirection OAuth valides</em> :
+            <br><code th:text="${callbackUrl}">https://…/admin/facebook/oauth/callback</code>
+        </div>
+        <p th:if="${oauth}" class="hint">
+            Adresse de retour à déclarer dans l'app Meta (<em>Facebook Login for Business → Paramètres →
+            URI de redirection OAuth valides</em>) : <code th:text="${callbackUrl}">https://…/admin/facebook/oauth/callback</code>
+        </p>
+
+        <details>
+            <summary th:text="${oauth} ? 'Méthode manuelle (si le bouton ne fonctionne pas)' : 'Méthode manuelle'">Méthode manuelle</summary>
+
+        <details>
+            <summary><strong>1. Créer une app Meta</strong> (une seule fois)</summary>
+            <ol>
+                <li>Sur <a href="https://developers.facebook.com/apps/creation/" target="_blank" rel="noopener">developers.facebook.com/apps/creation</a>,
+                    donnez un nom (ex. « Estafette ») et votre e-mail.</li>
+                <li>Cas d'utilisation : <strong>« Tout gérer sur votre Page »</strong> (<em>Manage everything on your Page</em>).
+                    À défaut : <strong>Autre</strong> puis type <strong>Entreprise</strong>.</li>
+                <li>Portefeuille business : « Je ne veux pas encore connecter de portefeuille », puis <strong>Accéder au tableau de bord</strong>.</li>
+                <li>Dans le cas d'utilisation, <strong>Personnaliser</strong> : ajoutez <code>pages_manage_posts</code> et <code>pages_read_engagement</code>.</li>
+                <li>Notez l'<strong>ID de l'app</strong> et la <strong>clé secrète</strong> (<em>Paramètres de l'app → Général</em>).</li>
+            </ol>
+            <p class="hint">⚠️ Passez ensuite l'app en mode <strong>Live</strong> (interrupteur en haut du tableau de bord Meta) :
+                en mode développement, les publications ne sont visibles que des personnes ayant un rôle sur l'app.
+                Meta demande pour cela une URL de politique de confidentialité, une URL de suppression des données, une icône et une catégorie.</p>
+        </details>
+
+        <details>
+            <summary><strong>2. Générer un jeton</strong></summary>
+            <ol>
+                <li>Ouvrez l'<a href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Explorateur de la Graph API</a> et choisissez votre app.</li>
+                <li>Autorisations : <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code>.</li>
+                <li><strong>Generate Access Token</strong> : acceptez et <strong>cochez la page</strong> de l'association.</li>
+                <li>Copiez le jeton (il commence par <code>EAA…</code>) et collez-le ci-dessous. Estafette s'occupe du reste
+                    (jeton longue durée, puis jeton de Page sans expiration).</li>
+            </ol>
+        </details>
+
+        <form th:action="@{/admin/facebook/pages}" method="post" autocomplete="off">
+            <div class="grid">
+                <label>ID de l'app
+                    <input type="text" name="appId" required inputmode="numeric" placeholder="123456789012345">
+                </label>
+                <label>Clé secrète de l'app
+                    <input type="password" name="appSecret" required autocomplete="new-password">
+                    <small class="muted">Utilisée une seule fois pour l'échange, jamais enregistrée.</small>
+                </label>
+            </div>
+            <label>Jeton de l'Explorateur
+                <textarea name="userToken" rows="3" required placeholder="EAA…" spellcheck="false"></textarea>
+            </label>
+            <button type="submit" onclick="this.setAttribute('aria-busy','true')">Rechercher mes pages</button>
+        </form>
+        </details>
+    </article>
+
+    <p class="hint">
+        Le jeton de Page est enregistré <strong>chiffré</strong> dans la base d'Estafette (<code>./data</code>). La clé de chiffrement
+        est dans <code>config/secret.key</code> (ou la variable <code>ESTAFETTE_SECRET_KEY</code>) : sauvegardez-la à part du dossier <code>data/</code>.
+        Il cesse de fonctionner si vous changez votre mot de passe Facebook, perdez votre rôle sur la page ou supprimez l'app ;
+        refaites alors la connexion.
+    </p>
+</main>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Mon compte')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container account">
+    <div th:replace="~{layout :: flash}"></div>
+    <h2>Mon compte</h2>
+    <p class="muted">
+        <strong th:text="${me.displayName}">Nom</strong> · identifiant <code th:text="${me.username}">login</code>
+        · <span th:text="${me.role.label}">Rôle</span>
+    </p>
+
+    <article>
+        <h4>Adresse e-mail</h4>
+        <p class="hint" th:if="${me.admin}">
+            🔔 En tant qu'administrateur, vous recevez à cette adresse les notifications : publication à valider,
+            échec d'une publication programmée. Effacez-la pour ne plus les recevoir.
+        </p>
+        <p class="hint" th:unless="${me.admin}">Facultative : elle permet au bureau de vous joindre.</p>
+        <form th:action="@{/account/email}" method="post">
+            <label>Adresse
+                <input type="email" name="email" th:value="${me.email}" placeholder="aucune" maxlength="254" autocomplete="email">
+            </label>
+            <button type="submit" class="secondary">Enregistrer l'adresse</button>
+        </form>
+    </article>
+
+    <article>
+        <h4>Changer de mot de passe</h4>
+        <form th:action="@{/account/password}" method="post">
+            <label>Mot de passe actuel
+                <input type="password" name="currentPassword" required autocomplete="current-password">
+            </label>
+            <div class="grid">
+                <label>Nouveau mot de passe <small class="muted" th:text="'(' + ${minPassword} + ' caractères minimum)'">(8 caractères minimum)</small>
+                    <input type="password" name="newPassword" required th:attr="minlength=${minPassword}" autocomplete="new-password">
+                </label>
+                <label>Confirmer le nouveau mot de passe
+                    <input type="password" name="confirmPassword" required th:attr="minlength=${minPassword}" autocomplete="new-password">
+                </label>
+            </div>
+            <button type="submit">Changer le mot de passe</button>
+        </form>
+    </article>
+</main>
+</body>
+</html>

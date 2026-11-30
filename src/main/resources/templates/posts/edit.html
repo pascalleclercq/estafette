@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${post == null} ? 'Nouvelle publication' : 'Modifier')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <h2 th:text="${post == null} ? 'Nouvelle publication' : 'Modifier la publication'">Nouvelle publication</h2>
+
+    <article th:if="${post != null and post.reviewComment != null}" class="flash warning">
+        <strong>Retour de l'administrateur :</strong>
+        <span class="pre" th:text="${post.reviewComment}">À corriger…</span>
+    </article>
+
+    <form id="post-form" method="post" enctype="multipart/form-data"
+          th:action="${post == null} ? @{/posts} : @{/posts/{id}(id=${post.id})}">
+        <div class="editor-layout">
+            <section>
+                <label>Titre interne <small class="muted">(non publié, pour retrouver la publication)</small>
+                    <input type="text" name="title" required maxlength="200"
+                           th:value="${post?.title}" placeholder="ex. Annonce de la fête de printemps">
+                </label>
+
+                <label for="editor">Texte de la publication</label>
+                <div id="editor" th:utext="${post?.contentHtml}" th:attr="data-mentions-url=@{/mentions}"></div>
+                <input type="hidden" name="contentHtml" id="contentHtml">
+                <p class="hint">
+                    Astuce : <kbd>Win</kbd> + <kbd>.</kbd> (ou <kbd>Ctrl</kbd> + <kbd>⌘</kbd> + <kbd>Espace</kbd> sur Mac) pour insérer des emojis.
+                    Le gras et l'italique sont convertis en caractères spéciaux, seul moyen de les afficher sur Facebook.
+                    <br>Mentionner une page : tapez <kbd>@</kbd> puis le début de son nom
+                    (pages du <a th:if="${me.admin}" th:href="@{/admin/pages}" target="_blank">carnet</a><span th:unless="${me.admin}">carnet, tenu par les administrateurs</span>).
+                </p>
+
+                <fieldset class="images-field">
+                    <legend>Images <small class="muted">(facultatives — jusqu'à <span th:text="${maxImages}">10</span>, JPEG, PNG ou GIF, 10 Mo max. chacune)</small></legend>
+
+                    <div class="thumbs" id="existing-images" th:if="${post != null and post.hasImages()}">
+                        <div class="thumb" th:each="img, it : ${post.images}"
+                             th:attr="data-file=${img},data-src=@{/posts/{id}/images/{n}(id=${post.id},n=${img})}">
+                            <img th:src="@{/posts/{id}/images/{n}(id=${post.id},n=${img})}" alt="">
+                            <label class="thumb-opt"><input type="radio" name="coverImage" th:value="${img}" th:checked="${it.first}"> En premier</label>
+                            <label class="thumb-opt"><input type="checkbox" name="removeImages" th:value="${img}"> Retirer</label>
+                        </div>
+                    </div>
+
+                    <div class="thumbs" id="new-images"></div>
+                    <input type="file" name="images" id="images" multiple accept="image/jpeg,image/png,image/gif"
+                           th:attr="data-max=${maxImages}">
+                    <small class="hint" id="images-count"></small>
+                </fieldset>
+
+                <label th:unless="${post?.status?.name() == 'SCHEDULED'}">Date de publication souhaitée
+                    <small class="muted">(facultative — vide = dès la validation ; l'administrateur confirme)</small>
+                    <input type="datetime-local" name="scheduledAt" th:value="${@dates.input(post?.scheduledAt)}">
+                </label>
+                <p th:if="${post?.status?.name() == 'SCHEDULED'}" class="hint">
+                    📅 Programmée pour le <strong th:text="${@dates.fmt(post.scheduledAt)}"></strong>.
+                    Pour changer la date, annulez la programmation depuis la page de la publication.
+                </p>
+
+                <div class="actions">
+                    <button type="submit" name="action" value="save" class="secondary">Enregistrer le brouillon</button>
+                    <button type="submit" name="action" value="submit"
+                            th:unless="${me.admin and post != null and post.author.id != me.id}">Envoyer pour validation</button>
+                    <a th:href="${post == null} ? @{/posts} : @{/posts/{id}(id=${post.id})}" class="secondary">Annuler</a>
+                </div>
+            </section>
+
+            <aside>
+                <h4>Aperçu Facebook</h4>
+                <div class="fb-card">
+                    <div class="fb-header">
+                        <span th:replace="~{layout :: avatar}"></span>
+                        <div><strong th:text="${pageName}">Mon association</strong><br><small class="muted">À l'instant · 🌍</small></div>
+                    </div>
+                    <div class="fb-text" id="fb-preview" th:attr="data-url=@{/preview}"></div>
+                    <div id="fb-images"></div>
+                </div>
+                <p class="hint"><span id="char-count">0</span> / <span th:text="${maxLength}">63206</span> caractères</p>
+            </aside>
+        </div>
+    </form>
+</main>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css">
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+<script th:src="@{/js/editor.js}"></script>
+</body>
+</html>

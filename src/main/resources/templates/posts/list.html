@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Publications')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main class="container">
+    <div th:replace="~{layout :: flash}"></div>
+    <h2 th:text="${me.admin} ? 'Toutes les publications' : 'Mes publications'">Mes publications</h2>
+
+    <p th:if="${posts.isEmpty()}" class="muted">
+        Aucune publication pour l'instant. <a th:href="@{/posts/new}">Préparer la première</a>.
+    </p>
+
+    <div class="table-wrap" th:unless="${posts.isEmpty()}">
+        <table class="striped">
+            <thead>
+            <tr>
+                <th>Titre</th>
+                <th th:if="${me.admin}">Auteur</th>
+                <th>Statut</th>
+                <th>Modifiée le</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${posts}">
+                <td><a th:href="@{/posts/{id}(id=${p.id})}" th:text="${p.title}">Titre</a></td>
+                <td th:if="${me.admin}" th:text="${p.author.displayName}">Auteur</td>
+                <td><span th:replace="~{layout :: status(${p})}"></span>
+                    <small th:if="${p.status.name() == 'SCHEDULED'}" class="muted" th:text="${@dates.fmt(p.scheduledAt)}"></small></td>
+                <td th:text="${@dates.fmt(p.updatedAt)}">01/01/2026</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

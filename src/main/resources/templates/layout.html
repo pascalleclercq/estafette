@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:if="${_csrf}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf}" th:content="${_csrf.headerName}">
+    <title th:text="${title} + ' · Estafette'">Estafette</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%A8%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<header th:fragment="nav" class="container">
+    <nav>
+        <ul>
+            <li><a th:href="@{/posts}" class="brand">
+                <img th:if="${org.hasLogo()}" th:src="${org.logoUrl}" alt="" class="brand-logo">
+                <strong>📨 Estafette</strong></a>
+                <small class="muted brand-org" th:text="${org.name}">Mon association</small></li>
+        </ul>
+        <ul>
+            <li><a th:href="@{/posts/new}" role="button">Nouvelle publication</a></li>
+            <li><a th:href="@{/posts}">Publications</a></li>
+            <li sec:authorize="hasRole('ADMIN')">
+                <a th:href="@{/admin/queue}">À valider
+                    <mark th:if="${pendingCount > 0}" th:text="${pendingCount}">2</mark></a>
+            </li>
+            <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/admin/users}">Utilisateurs</a></li>
+            <li sec:authorize="hasRole('ADMIN')"><a th:href="@{/admin/facebook}">Facebook<mark th:unless="${facebookLive}" title="Aucune page connectée">!</mark></a></li>
+            <li><a th:href="@{/account}" title="Mon compte : mot de passe, adresse e-mail">👤 <span class="account-name" th:text="${me?.displayName}">Mon compte</span></a></li>
+            <li>
+                <form th:action="@{/logout}" method="post" class="inline">
+                    <button type="submit" class="secondary outline small">Déconnexion</button>
+                </form>
+            </li>
+        </ul>
+    </nav>
+    <p th:unless="${facebookLive}" class="banner-dryrun">
+        Mode <strong>simulation</strong> : aucune page Facebook connectée, les publications validées ne partent pas réellement.
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/facebook}">Connecter Facebook →</a>
+    </p>
+</header>
+
+<div th:fragment="flash">
+    <article th:if="${success}" class="flash success" th:text="${success}">OK</article>
+    <article th:if="${error}" class="flash error" th:text="${error}">Erreur</article>
+</div>
+
+<span th:fragment="avatar" class="fb-avatar"><img th:if="${org.hasLogo()}" th:src="${org.logoUrl}" alt=""><th:block
+        th:unless="${org.hasLogo()}" th:text="${#strings.substring(pageName, 0, 1)}">A</th:block></span>
+
+<!-- Images « façon Facebook » : 1 à 5 vignettes, « +N » sur la dernière s'il y en a plus -->
+<div th:fragment="mosaic(post)" th:if="${post.hasImages()}" class="fb-mosaic"
+     th:with="n=${post.images.size()}" th:classappend="${'n' + (n > 5 ? 5 : n)}">
+    <div class="tile" th:each="img, it : ${post.images}" th:if="${it.index < 5}">
+        <img th:src="@{/posts/{id}/images/{f}(id=${post.id},f=${img})}" alt="">
+        <span class="more" th:if="${it.index == 4 and n > 5}" th:text="'+' + ${n - 5}">+2</span>
+    </div>
+</div>
+
+<span th:fragment="status(post)" class="status" th:classappend="${'status-' + post.status.name().toLowerCase()}"
+      th:text="${post.status.label}">Brouillon</span>
+
+</body>
+</html>
