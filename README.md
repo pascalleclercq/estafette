@@ -1,5 +1,7 @@
 # 📨 Estafette
 
+**Français** · [English](README.en.md)
+
 Estafette est un outil libre et générique pour préparer et valider les publications Facebook d'une association. Il est configurable pour n'importe quelle organisation : voir [Configurer votre organisation](#configurer-votre-organisation).
 
 - un **collaborateur** rédige une publication dans un éditeur riche (gras, italique, listes, liens, emojis) avec **jusqu'à 10 images**, voit un aperçu « carte Facebook » en direct et l'**envoie pour validation** ;
@@ -113,7 +115,7 @@ Les données (base H2 et images) sont stockées dans `./data`. **Sauvegardez ce 
 
 Par défaut, Estafette utilise **H2**, une base embarquée qui tient dans un fichier (`data/estafette.mv.db`). Il n'y a rien à installer.
 
-Elle fonctionne aussi avec **MariaDB** ou MySQL. Le pilote est inclus, et j'ai testé le scénario complet sur MariaDB 11.4. Dans `config/application.yml` :
+Elle fonctionne aussi avec **MariaDB** ou MySQL. Le pilote est inclus, et le scénario complet a été testé sur MariaDB 11.4. Dans `config/application.yml` :
 
 ```yaml
 spring:
@@ -131,12 +133,12 @@ spring:
 2. **Droits de l'utilisateur :** Estafette crée et met à jour ses tables au démarrage. Il lui faut donc `CREATE, ALTER, INDEX, REFERENCES, SELECT, INSERT, UPDATE, DELETE` sur `estafette.*`.
 3. **Les dates sont enregistrées en UTC.** L'affichage se fait dans `app.timezone`.
 4. **Les images sont stockées dans la base** (`LONGBLOB`), voir « Stockage des images ». Il faut que `max_allowed_packet` soit d'au moins 16 Mo, ce qui est la valeur par défaut de MariaDB.
-5. **Les données ne sont pas recopiées depuis H2.** Au premier démarrage sur MariaDB, Estafette recrée le compte `admin` / `changeme` : il faudra recréer les comptes et reconnecter la page Facebook.
+5. **Les données ne sont pas recopiées automatiquement depuis H2.** Au premier démarrage sur MariaDB, Estafette recrée le compte `admin` / `changeme`. Pour garder vos données, voir « Copier les données d'une base à une autre ».
 6. **Sécurité :** n'exposez pas le port 3306 à tout Internet. Le mieux est qu'Estafette tourne sur le même serveur et se connecte via `localhost`. Sinon, limitez l'accès par pare-feu à l'adresse du serveur d'Estafette, et activez TLS (`?sslMode=verify-full`).
 
 ### PostgreSQL
 
-Estafette fonctionne aussi avec **PostgreSQL**. Le pilote est inclus, et j'ai testé le scénario complet sur PostgreSQL 17. Le profil `postgres` lit la base dans des variables d'environnement :
+Estafette fonctionne aussi avec **PostgreSQL**. Le pilote est inclus, et le scénario complet a été testé sur PostgreSQL 17 et 18. Le profil `postgres` lit la base dans des variables d'environnement :
 
 ```
 SPRING_PROFILES_ACTIVE=postgres
@@ -148,9 +150,11 @@ Le texte des publications est stocké en `text` et les images en `bytea`, sans �
 
 Attention : un `spring.datasource.*` placé dans `config/application.yml` est prioritaire sur le profil. Retirez-le, ou commentez-le, si vous utilisez le profil.
 
+Dans le cloud, les variables `DB_*` sont plus simples : voir « Déploiement dans le cloud ».
+
 ### Neon (Lakebase Postgres), facultatif
 
-Le projet est relié à Neon (`neon.ts`, dossier `.neon`). `neon deploy` ou `neon env pull` écrivent les variables de connexion dans `.env.local`, qui n'est pas versionné. Lancez ensuite Estafette avec le **profil `neon`** :
+Le **profil `neon`** lit la chaîne de connexion fournie par Neon :
 
 ```
 SPRING_PROFILES_ACTIVE=neon  ./mvnw spring-boot:run        # PowerShell : $env:SPRING_PROFILES_ACTIVE="neon"
@@ -158,9 +162,9 @@ SPRING_PROFILES_ACTIVE=neon  ./mvnw spring-boot:run        # PowerShell : $env:S
 
 Pour en faire la base par défaut d'une installation, mettez `spring.profiles.active: neon` dans `config/application.yml`.
 
-- Le profil lit `DATABASE_URL` dans l'environnement, ou à défaut dans `.env.local` ou `.env`, et la traduit en configuration JDBC (SSL obligatoire, avec vérification du certificat : `verify-full`). Il **passe devant** `config/application.yml`.
+- Le profil lit `DATABASE_URL` dans l'environnement, ou à défaut dans `.env.local` ou `.env` (tels qu'écrits par `neon env pull`), et la traduit en configuration JDBC (SSL obligatoire, avec vérification du certificat : `verify-full`). Il **passe devant** `config/application.yml`.
 - L'application utilise la **connexion poolée** (`DATABASE_URL`), comme le recommande Neon. Pour une opération lourde comme la copie de base, ajoutez `--estafette.neon.direct=true` pour passer par la connexion directe (`DATABASE_URL_UNPOOLED`).
-- Pour tester sans toucher à la production, créez une branche avec `neon checkout essai --create` : c'est une copie instantanée qui expire après 7 jours. Revenez ensuite avec `neon checkout production`.
+- Pour tester sans toucher à la production, créez une branche Neon : c'est une copie instantanée, qui peut expirer automatiquement.
 - **Mise en veille de Neon** : le planificateur n'interroge la base qu'aux échéances (voir « Programmation »), et `/ping` ne la touche pas. Neon peut donc s'endormir quand personne n'utilise Estafette. Surveillez quand même la consommation de calcul (CU-hours) sur l'offre gratuite.
 
 ### Copier les données d'une base à une autre
@@ -168,10 +172,10 @@ Pour en faire la base par défaut d'une installation, mettez `spring.profiles.ac
 Pour changer de base (H2 → MariaDB, MariaDB → PostgreSQL…) sans rien perdre, lancez Estafette **une fois** sur la **nouvelle** base, avec l'adresse de l'**ancienne** :
 
 ```
-java -jar estafette.jar --server.port=0      --estafette.copy-from.url=jdbc:mariadb://ancien-serveur:3306/estafette      --estafette.copy-from.username=estafette --estafette.copy-from.password=…
+java -jar estafette.jar --server.port=0 --estafette.copy-from.url=jdbc:mariadb://ancien-serveur:3306/estafette --estafette.copy-from.username=estafette --estafette.copy-from.password=…
 ```
 
-- L'outil crée les tables de la nouvelle base, puis recopie les utilisateurs (avec leurs mots de passe), les publications, les images et la connexion Facebook. Il conserve les numéros et recale les compteurs, puis **s'arrête**. Ensuite, redémarrez Estafette normalement.
+- L'outil crée les tables de la nouvelle base, puis recopie les utilisateurs (avec leurs mots de passe), les publications, les images, le carnet de pages et la connexion Facebook. Il conserve les numéros et recale les compteurs, puis **s'arrête**. Ensuite, redémarrez Estafette normalement.
 - Tout se fait en **une seule transaction** : en cas d'erreur, la nouvelle base reste inchangée. Le planificateur est désactivé pendant la copie, pour qu'aucune publication ne parte.
 - Si la nouvelle base contient déjà des données, la copie est refusée. Ajoutez `--estafette.copy-from.overwrite=true` pour les remplacer.
 - **La clé de chiffrement doit être la même** que celle de l'ancienne installation : `ESTAFETTE_SECRET_KEY` doit contenir le contenu de `config/secret.key`. Sinon, le jeton Facebook copié sera illisible (la copie le signale) et il faudra reconnecter la page.
@@ -193,6 +197,8 @@ Les images sont servies avec un cache navigateur de 30 jours. C'est sans risque 
 `config/application.yml` reste sur votre poste : dans le cloud, **tout passe par des variables d'environnement**.
 
 Sans `DB_HOST`, par exemple sur un poste de développement, Estafette utilise sa base H2 locale (`data/`).
+
+Le `Dockerfile` construit une image à partir du jar : lancez d'abord `./mvnw package`.
 
 | Variable | Valeur | Pourquoi |
 |---|---|---|
@@ -266,7 +272,7 @@ La méthode manuelle ci-dessous reste disponible en secours.
 
 ### Méthode manuelle (Explorateur de la Graph API)
 
-Le plus simple est de passer par le menu **Facebook** (administrateurs). L'assistant y est expliqué pas à pas :
+Passez par le menu **Facebook** (administrateurs). L'assistant y est expliqué pas à pas :
 
 1. **Une seule fois :** créer une app Meta sur https://developers.facebook.com/apps/creation/ et choisir le cas d'utilisation *Manage everything on your Page* (« Tout gérer sur votre Page »). À défaut, choisir *Autre*, puis le type *Entreprise*.
 2. Dans l'[Explorateur de la Graph API](https://developers.facebook.com/tools/explorer/), générer un jeton avec les permissions `pages_show_list`, `pages_read_engagement` et `pages_manage_posts`. Bien **cocher la page** au moment de valider.
@@ -308,8 +314,10 @@ post/      entité Post, workflow (PostService), planificateur (PublishScheduler
 image/     stockage des images : en base (DatabaseImageStorage, défaut) ou sur disque (FileImageStorage)
 text/      nettoyage du HTML (jsoup) et conversion HTML → texte Facebook
 facebook/  GraphApiClient (Graph API), FacebookSettings (page en vigueur), RoutingFacebookPublisher (réel ou simulation)
+mention/   carnet de pages pour les mentions « @ »
 mail/      AdminNotifier : notifications par e-mail des administrateurs
-web/       contrôleurs Thymeleaf
+migration/ DatabaseCopy : copie des données d'une base à une autre
+web/       contrôleurs Thymeleaf, /ping
 templates/ pages (Pico CSS + éditeur Quill, chargés depuis jsDelivr)
 ```
 
@@ -318,6 +326,7 @@ Tests : `./mvnw test`. Ils couvrent la conversion de texte, le workflow complet,
 ## Pistes d'évolution
 
 - Prévenir aussi l'auteur par e-mail quand sa publication est publiée ou renvoyée pour correction.
+- Traduire l'interface.
 
 ## Licence
 
