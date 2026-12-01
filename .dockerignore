@@ -5,3 +5,6 @@
 deploy.sh
 config/
 data/
+target/
+.env*
+CLAUDE.local.md

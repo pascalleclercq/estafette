@@ -216,7 +216,7 @@ Les images sont servies avec un cache navigateur de 30 jours. C'est sans risque 
 
 Sans `DB_HOST`, par exemple sur un poste de développement, Estafette utilise sa base H2 locale (`data/`).
 
-Le `Dockerfile` construit une image à partir du jar : lancez d'abord `./mvnw package`.
+Le `Dockerfile` construit lui-même le jar (deux étapes : Maven, puis une image JRE) : `docker build -t estafette .` suffit. Le workflow GitHub « Docker » publie l'image sur Docker Hub à la demande (Actions → Docker → Run workflow, tag `latest`) ou quand on pousse un tag `v1.2.3` ; il lui faut la variable de dépôt `DOCKERHUB_IMAGE` (par exemple `moncompte/estafette`) et les secrets `DOCKERHUB_USERNAME` et `DOCKERHUB_TOKEN`.
 
 | Variable | Valeur | Pourquoi |
 |---|---|---|
