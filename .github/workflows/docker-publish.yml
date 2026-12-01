@@ -8,6 +8,11 @@ name: Docker
 on:
   # On demand: Actions > Docker > Run workflow (publishes "latest" when run on main)
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Redeploy the Koyeb service after publishing (main only)
+        type: boolean
+        default: true
   push:
     # Publish semver tags as releases.
     tags: [ 'v*.*.*' ]
@@ -104,3 +109,32 @@ jobs:
         # This step uses the identity token to provision an ephemeral certificate
         # against the sigstore community Fulcio instance.
         run: echo "${TAGS}" | xargs -I {} cosign sign --yes {}@${DIGEST}
+
+      # Redeploy on Koyeb so that it pulls the new "latest" image.
+      # Needs the KOYEB_SERVICE repository variable (<app>/<service>) and the KOYEB_API_TOKEN secret
+      # (Koyeb console > Settings > API).
+      - name: Install the Koyeb CLI
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy
+        env:
+          KOYEB_CLI_VERSION: 5.13.0
+          KOYEB_CLI_SHA256: e925665b2a99116f50ad21bbdb1d5a50d1d9967eabc3aa819224271ce7ae3706
+        run: |
+          archive="koyeb-cli_${KOYEB_CLI_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/koyeb/koyeb-cli/releases/download/v${KOYEB_CLI_VERSION}/${archive}"
+          echo "${KOYEB_CLI_SHA256}  ${archive}" | sha256sum -c -
+          mkdir -p "$HOME/.local/bin"
+          tar -xzf "${archive}" -C "$HOME/.local/bin" koyeb
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Redeploy on Koyeb
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy
+        env:
+          KOYEB_TOKEN: ${{ secrets.KOYEB_API_TOKEN }}
+          KOYEB_SERVICE: ${{ vars.KOYEB_SERVICE }}
+        run: |
+          if [ -z "$KOYEB_TOKEN" ] || [ -z "$KOYEB_SERVICE" ]; then
+            echo "::error::Set the KOYEB_SERVICE repository variable (<app>/<service>) and the KOYEB_API_TOKEN secret"
+            exit 1
+          fi
+          koyeb services redeploy "${KOYEB_SERVICE#*/}" --app "${KOYEB_SERVICE%%/*}" --wait --wait-timeout 10m
+          koyeb services get "${KOYEB_SERVICE#*/}" --app "${KOYEB_SERVICE%%/*}"

@@ -218,7 +218,7 @@ Images are served with a 30-day browser cache. This is safe: an image's name is 
 
 Without `DB_HOST`, for example on a development machine, Estafette uses its local H2 database (`data/`).
 
-The `Dockerfile` builds the jar itself (two stages: Maven, then a JRE image): `docker build -t estafette .` is enough. The "Docker" GitHub workflow publishes the image to Docker Hub on demand (Actions → Docker → Run workflow, tag `latest`) or when a `v1.2.3` tag is pushed; it needs the `DOCKERHUB_IMAGE` repository variable (for example `myaccount/estafette`) and the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets.
+The `Dockerfile` builds the jar itself (two stages: Maven, then a JRE image): `docker build -t estafette .` is enough. The "Docker" GitHub workflow publishes the image to Docker Hub on demand (Actions → Docker → Run workflow, tag `latest`) or when a `v1.2.3` tag is pushed; it needs the `DOCKERHUB_IMAGE` repository variable (for example `myaccount/estafette`) and the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets. Run on `main`, it then redeploys the Koyeb service (uncheck "deploy" to skip it); this needs the `KOYEB_SERVICE` variable (`<app>/<service>`) and the `KOYEB_API_TOKEN` secret (Koyeb console → Settings → API).
 
 | Variable | Value | Why |
 |---|---|---|
