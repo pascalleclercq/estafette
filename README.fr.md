@@ -25,12 +25,30 @@ Estafette est un outil libre et générique pour préparer et valider les public
 
 Les captures montrent une association fictive, « Les Rayons Verts », en mode simulation (aucune page Facebook connectée).
 
-```
-BROUILLON ──envoyer──▶ EN ATTENTE ──valider──────────────────▶ PUBLIÉE
-    ▲                   │  │  │                                ▲
-    └─ À RETRAVAILLER ◀─┘  │  └─programmer─▶ PROGRAMMÉE ─(heure atteinte)
-        (commentaire)      │                    │ annuler → EN ATTENTE
-                           └─(erreur FB / trop tard)─▶ ÉCHEC ─publier / reprogrammer
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Brouillon" as DRAFT
+    state "En attente" as SUBMITTED
+    state "À retravailler" as REJECTED
+    state "Programmée" as SCHEDULED
+    state "Publiée" as PUBLISHED
+    state "Échec" as FAILED
+
+    [*] --> DRAFT
+    DRAFT --> SUBMITTED: envoyer
+    SUBMITTED --> REJECTED: renvoyer au rédacteur (commentaire)
+    REJECTED --> SUBMITTED: envoyer à nouveau
+    SUBMITTED --> PUBLISHED: valider
+    SUBMITTED --> SCHEDULED: programmer
+    SCHEDULED --> SUBMITTED: annuler
+    SCHEDULED --> PUBLISHED: heure atteinte
+    SUBMITTED --> FAILED: erreur Facebook
+    SCHEDULED --> FAILED: erreur Facebook / trop tard
+    FAILED --> PUBLISHED: publier
+    FAILED --> SCHEDULED: reprogrammer
+    FAILED --> REJECTED: renvoyer au rédacteur
+    PUBLISHED --> [*]
 ```
 
 ## Images
@@ -307,19 +325,19 @@ Si Facebook renvoie une erreur (jeton expiré, permission manquante…), la publ
 
 ## Organisation du code
 
-```
-OrganizationProperties   nom, site, logo de l'organisation (estafette.organization.*)
-user/      comptes, rôles (COLLABORATOR, ADMIN), Spring Security (formulaire de connexion)
-post/      entité Post, workflow (PostService), planificateur (PublishScheduler)
-image/     stockage des images : en base (DatabaseImageStorage, défaut) ou sur disque (FileImageStorage)
-text/      nettoyage du HTML (jsoup) et conversion HTML → texte Facebook
-facebook/  GraphApiClient (Graph API), FacebookSettings (page en vigueur), RoutingFacebookPublisher (réel ou simulation)
-mention/   carnet de pages pour les mentions « @ »
-mail/      AdminNotifier : notifications par e-mail des administrateurs
-migration/ DatabaseCopy : copie des données d'une base à une autre
-web/       contrôleurs Thymeleaf, /ping
-templates/ pages (Pico CSS + éditeur Quill, chargés depuis jsDelivr)
-```
+| Dossier / classe | Contenu |
+|---|---|
+| `OrganizationProperties` | nom, site, logo de l'organisation (estafette.organization.*) |
+| `user/` | comptes, rôles (COLLABORATOR, ADMIN), Spring Security (formulaire de connexion) |
+| `post/` | entité Post, workflow (PostService), planificateur (PublishScheduler) |
+| `image/` | stockage des images : en base (DatabaseImageStorage, défaut) ou sur disque (FileImageStorage) |
+| `text/` | nettoyage du HTML (jsoup) et conversion HTML → texte Facebook |
+| `facebook/` | GraphApiClient (Graph API), FacebookSettings (page en vigueur), RoutingFacebookPublisher (réel ou simulation) |
+| `mention/` | carnet de pages pour les mentions « @ » |
+| `mail/` | AdminNotifier : notifications par e-mail des administrateurs |
+| `migration/` | DatabaseCopy : copie des données d'une base à une autre |
+| `web/` | contrôleurs Thymeleaf, /ping |
+| `templates/` | pages (Pico CSS + éditeur Quill, chargés depuis jsDelivr) |
 
 Tests : `./mvnw test`. Ils couvrent la conversion de texte, le workflow complet, les droits, la reprise après une erreur Facebook et la programmation (publication à l'heure, une seule fois, retard trop important, annulation).
 

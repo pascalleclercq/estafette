@@ -27,12 +27,30 @@ Estafette is a free, generic tool for drafting, reviewing and publishing a non-p
 
 The screenshots show a fictional organization, "Les Rayons Verts", in simulation mode (no Facebook Page connected).
 
-```
-DRAFT ──submit──▶ AWAITING REVIEW ──approve─────────────────▶ PUBLISHED
-  ▲                │  │  │                                     ▲
-  └─ TO REWORK ◀───┘  │  └─schedule─▶ SCHEDULED ─(time reached)
-     (comment)        │                  │ cancel → AWAITING REVIEW
-                      └─(Facebook error / too late)─▶ FAILED ─publish / reschedule
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Draft" as DRAFT
+    state "Awaiting review" as SUBMITTED
+    state "To rework" as REJECTED
+    state "Scheduled" as SCHEDULED
+    state "Published" as PUBLISHED
+    state "Publication failed" as FAILED
+
+    [*] --> DRAFT
+    DRAFT --> SUBMITTED: submit
+    SUBMITTED --> REJECTED: send back to author (comment)
+    REJECTED --> SUBMITTED: submit again
+    SUBMITTED --> PUBLISHED: approve
+    SUBMITTED --> SCHEDULED: schedule
+    SCHEDULED --> SUBMITTED: cancel
+    SCHEDULED --> PUBLISHED: time reached
+    SUBMITTED --> FAILED: Facebook error
+    SCHEDULED --> FAILED: Facebook error / too late
+    FAILED --> PUBLISHED: publish
+    FAILED --> SCHEDULED: reschedule
+    FAILED --> REJECTED: send back to author
+    PUBLISHED --> [*]
 ```
 
 ## Images
@@ -309,19 +327,19 @@ If Facebook returns an error (expired token, missing permission…), the post go
 
 ## Code layout
 
-```
-OrganizationProperties   name, website, logo of the organization (estafette.organization.*)
-user/      accounts, roles (COLLABORATOR, ADMIN), Spring Security (login form)
-post/      Post entity, workflow (PostService), scheduler (PublishScheduler)
-image/     image storage: in the database (DatabaseImageStorage, default) or on disk (FileImageStorage)
-text/      HTML sanitizing (jsoup) and HTML → Facebook text conversion
-facebook/  GraphApiClient (Graph API), FacebookSettings (current Page), RoutingFacebookPublisher (real or simulation)
-mention/   Page directory for "@" mentions
-mail/      AdminNotifier: email notifications for administrators
-migration/ DatabaseCopy: copying data between databases
-web/       Thymeleaf controllers, /ping
-templates/ pages (Pico CSS + Quill editor, loaded from jsDelivr)
-```
+| Folder / class | Contents |
+|---|---|
+| `OrganizationProperties` | name, website, logo of the organization (estafette.organization.*) |
+| `user/` | accounts, roles (COLLABORATOR, ADMIN), Spring Security (login form) |
+| `post/` | Post entity, workflow (PostService), scheduler (PublishScheduler) |
+| `image/` | image storage: in the database (DatabaseImageStorage, default) or on disk (FileImageStorage) |
+| `text/` | HTML sanitizing (jsoup) and HTML → Facebook text conversion |
+| `facebook/` | GraphApiClient (Graph API), FacebookSettings (current Page), RoutingFacebookPublisher (real or simulation) |
+| `mention/` | Page directory for "@" mentions |
+| `mail/` | AdminNotifier: email notifications for administrators |
+| `migration/` | DatabaseCopy: copying data between databases |
+| `web/` | Thymeleaf controllers, /ping |
+| `templates/` | pages (Pico CSS + Quill editor, loaded from jsDelivr) |
 
 Tests: `./mvnw test`. They cover text conversion, the full workflow, permissions, recovery after a Facebook error, and scheduling (on time, exactly once, too late, cancellation).
 
