@@ -39,6 +39,7 @@ data/
 config/application.yml
 config/secret.key
 .env.local
+CLAUDE.local.md
 target/
 
 ### Files specific to the author's instance (organization name, database host, Docker image) ###
